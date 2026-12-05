@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { BrowserRouter, HashRouter, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  BarChart3,
+  Bell,
   BookOpenCheck,
   CalendarDays,
   CheckSquare,
@@ -11,6 +13,8 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Plus,
+  Star,
   Search,
   Settings2,
   Sparkles,
@@ -25,6 +29,9 @@ import DashboardPage from './pages/DashboardPage';
 import StudentsPage from './pages/StudentsPage';
 import CalendarPage from './pages/CalendarPage';
 import HomeworkPage from './pages/HomeworkPage';
+import StudentProfile from './pages/StudentProfile';
+import { Mascot } from './components/Mascot';
+import { AnalyticsPage, EntryPreview, HelpPage, NotFoundPage, NotificationsPage, RolePreviewPage } from './pages/WorkspaceExtras';
 import FinancePage from './pages/FinancePage';
 import { ClassroomPage, MaterialsPage, ProPage, SettingsPage } from './pages/AdditionalPages';
 
@@ -36,6 +43,8 @@ const navItems = [
   { to: '/finance', label: 'Финансы', icon: CreditCard },
   { to: '/materials', label: 'Материалы', icon: FileText },
   { to: '/classroom', label: 'Учебный класс', icon: BookOpenCheck },
+  { to: '/analytics', label: 'Аналитика', icon: BarChart3 },
+  { to: '/help', label: 'Помощь', icon: CircleHelp },
   { to: '/settings', label: 'Настройки', icon: Settings2 },
   { to: '/pro', label: 'Pro', icon: Sparkles },
 ];
@@ -161,6 +170,7 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (payload: AuthPayloa
             <div><span className="feature-check">✓</span><span>Задания, проверка и обратная связь</span></div>
             <div><span className="feature-check">✓</span><span>Начисления и оплаты с историей</span></div>
           </div>
+          <Mascot className="auth-mascot"/>
           <div className="auth-preview-card">
             <div className="preview-icon"><CalendarDays size={17} /></div>
             <div><strong>Рабочий день под контролем</strong><span>Ближайший урок, задачи и оплаты — без лишнего шума.</span></div>
@@ -211,17 +221,21 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (payload: AuthPayloa
 }
 
 function Brand() {
-  return <div className="brand"><span className="brand-symbol" aria-hidden="true"><svg viewBox="0 0 38 38"><path fill="currentColor" d="M4 28 17 8c4-6 12-5 14 2l4 17c2 6-1 10-8 10H11C4 37 1 33 4 28Z"/></svg></span><span>Tutor<span>Space</span></span></div>;
+  return <Link to="/" className="brand"><span className="brand-symbol" aria-hidden="true"><Star size={18} fill="currentColor"/></span><span>Tutor<span>Space</span></span><span className="brand-version">2.0</span></Link>;
+}
+function StudentRoute({auth}:{auth:AuthPayload}) {
+  const { id } = useParams();
+  return id?<StudentProfile key={id} id={id} auth={auth}/>:<NotFoundPage/>;
 }
 
 function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Promise<void> }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const [createMenu, setCreateMenu] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
   const [logoutError, setLogoutError] = useState<string | null>(null);
-  const activeLabel = useMemo(() => navItems.find((item) => item.to === location.pathname)?.label ?? 'Обзор', [location.pathname]);
+  const activeLabel = useMemo(() => navItems.find((item) => item.to === location.pathname || item.to !== '/' && location.pathname.startsWith(item.to+'/'))?.label ?? 'Обзор', [location.pathname]);
   const today = formatDate(new Date(), auth.organization.timezone, { weekday: 'long', year: 'numeric' });
   const initialsText = initials(auth.user.fullName);
 
@@ -282,7 +296,8 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
 
           </form>
           <div className="topbar-actions">
-            <button className="topbar-date-button" onClick={() => { void queryClient.invalidateQueries(); }} title="Обновить данные"><Settings2 size={16} /><span>Обновить</span></button>
+            <Link className="icon-button notification-button" to="/notifications" aria-label="Уведомления"><Bell size={19}/></Link>
+            <div className="top-create"><button className="button button-primary" type="button" onClick={()=>setCreateMenu(v=>!v)} aria-expanded={createMenu}><Plus size={17}/><span>Создать</span></button>{createMenu&&<div className="create-popover" aria-label="Что создать"><Link to="/students?new=1" onClick={()=>setCreateMenu(false)}>Ученика</Link><Link to="/calendar?new=1" onClick={()=>setCreateMenu(false)}>Занятие</Link><Link to="/homework?new=1" onClick={()=>setCreateMenu(false)}>Задание</Link><Link to="/finance?new=1" onClick={()=>setCreateMenu(false)}>Запись об оплате</Link></div>}</div>
             <span className="topbar-avatar" title={auth.user.fullName}>{initialsText}</span>
           </div>
         </header>
@@ -295,6 +310,7 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
           <Routes>
             <Route path="/" element={<DashboardPage auth={auth} />} />
             <Route path="/students" element={<StudentsPage auth={auth} />} />
+            <Route path="/students/:id" element={<StudentRoute auth={auth} />} />
             <Route path="/calendar" element={<CalendarPage auth={auth} />} />
             <Route path="/homework" element={<HomeworkPage auth={auth} />} />
             <Route path="/finance" element={<FinancePage auth={auth} />} />
@@ -302,7 +318,15 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
             <Route path="/classroom" element={<ClassroomPage />} />
             <Route path="/settings" element={<SettingsPage auth={auth} />} />
             <Route path="/pro" element={<ProPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="/analytics" element={<AnalyticsPage auth={auth}/>} />
+            <Route path="/notifications" element={<NotificationsPage auth={auth}/>} />
+            <Route path="/help" element={<HelpPage />} />
+            <Route path="/preview/student" element={<RolePreviewPage auth={auth} role="student"/>} />
+            <Route path="/preview/parent" element={<RolePreviewPage auth={auth} role="parent"/>} />
+            {isStaticPreview&&<Route path="/preview/login" element={<EntryPreview mode="login"/>} />}
+            {isStaticPreview&&<Route path="/preview/register" element={<EntryPreview mode="register"/>} />}
+            {isStaticPreview&&<Route path="/preview/recovery" element={<EntryPreview mode="recovery"/>} />}
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </main>
         <footer className="app-footer"><span>TutorSpace 2.0</span><span>{isStaticPreview ? 'Синтетические данные · только просмотр · изменения не сохраняются' : 'Данные сохраняются в рабочем пространстве'} · {auth.organization.timezone}</span></footer>

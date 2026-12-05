@@ -1,3 +1,4 @@
+import { CalendarGrid } from './CalendarGrid';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, Check, CircleAlert, Clock3, Plus, UserRound, X } from 'lucide-react';
@@ -136,6 +137,7 @@ export default function CalendarPage({ auth }: { auth: AuthPayload }) {
         <div><span className="module-kicker">Выбранное занятие</span><h2>{linkedLesson.title}</h2><p>{linkedLesson.studentName} · {formatDate(linkedLesson.startAt, auth.organization.timezone)} · {formatTime(linkedLesson.startAt, auth.organization.timezone)}–{formatTime(linkedLesson.endAt, auth.organization.timezone)}</p></div>
         <Button variant="secondary" onClick={() => { const next = new URLSearchParams(searchParams); next.delete('lesson'); setSearchParams(next); }}>Скрыть детали</Button>
       </section>}
+      <CalendarGrid lessons={lessonList} zone={auth.organization.timezone} onLesson={id => {const next = new URLSearchParams(searchParams); next.set('lesson',id);setSearchParams(next);window.scrollTo(0,0);}} list={<>
       <div className="schedule-toolbar">
         <div className="schedule-tabs" role="tablist" aria-label="Период расписания">
           <button className={!showPast ? 'active' : ''} onClick={() => setShowPast(false)}>Предстоящие</button>
@@ -177,6 +179,8 @@ export default function CalendarPage({ auth }: { auth: AuthPayload }) {
       )}
 
       <div className="schedule-note"><CircleAlert size={15} /><span>Сейчас используется список уроков с проверкой конфликтов. Повторения, drag-and-drop, день/неделя/месяц и правила бронирования — следующий этап календаря.</span></div>
+
+      </>} />
 
       <Modal open={createOpen} onClose={() => { setCreateOpen(false); setFormError(null); }} title="Запланировать урок" description="Время сохраняется как UTC, отображение учитывает часовой пояс кабинета.">
         {studentsQuery.isPending ? <div className="modal-loading"><InlineLoading label="Загружаем учеников…" /></div> : students.length === 0 ? (

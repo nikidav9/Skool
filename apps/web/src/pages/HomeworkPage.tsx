@@ -1,3 +1,4 @@
+import { Mascot } from '../components/Mascot';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpenCheck, Check, CircleAlert, Clock3, FileCheck2, MessageSquareText, Plus, RotateCcw } from 'lucide-react';
@@ -123,43 +124,11 @@ export default function HomeworkPage({ auth }: { auth: AuthPayload }) {
     setCreateOpen(true);
   }
 
+  const [view, setView] = useState<"board" | "list" | "calendar">("board");
   const reviewCount = items.filter((item) => item.status === 'in_review').length;
   const overdueCount = items.filter((item) => item.status === 'overdue').length;
 
-  return (
-    <div className="feature-page">
-      {toast && <Toast message={toast.message} tone={toast.tone} onClose={() => setToast(null)} />}
-      <PageHeader
-        eyebrow="Learn · Работа с заданиями"
-        title="Домашние задания"
-        description="Назначайте задания, отмечайте полученные работы и оставляйте оценку с обратной связью."
-        action={<Button icon={<Plus size={17} />} onClick={openCreate}>Назначить задание</Button>}
-      />
-
-      <div className="homework-summary-grid">
-        <div className="homework-summary-card"><span className="homework-summary-icon summary-blue"><BookOpenCheck size={18} /></span><span><strong>{items.length}</strong><small>всего заданий</small></span></div>
-        <div className="homework-summary-card"><span className="homework-summary-icon summary-amber"><MessageSquareText size={18} /></span><span><strong>{reviewCount}</strong><small>на проверке</small></span></div>
-        <div className="homework-summary-card"><span className="homework-summary-icon summary-red"><Clock3 size={18} /></span><span><strong>{overdueCount}</strong><small>просрочено</small></span></div>
-        <div className="homework-summary-hint"><CircleAlert size={15} /><span>Сейчас отметку о сдаче вручную вносит преподаватель. Кабинет ученика и прикрепление ответа — следующий срез.</span></div>
-      </div>
-
-      <div className="homework-filter-row" role="tablist" aria-label="Фильтр заданий">
-        {([
-          ['all', 'Все задания'],
-          ['in_review', 'На проверке'],
-          ['assigned', 'Назначены'],
-          ['graded', 'Проверены'],
-          ['overdue', 'Просрочены'],
-        ] as const).map(([value, label]) => <button key={value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>{label}{value === 'in_review' && reviewCount > 0 && <span>{reviewCount}</span>}</button>)}
-      </div>
-
-      {homeworkQuery.isPending ? <div className="panel-loading"><InlineLoading label="Загружаем задания…" /></div> : homeworkQuery.error ? (
-        <div className="page-error"><CircleAlert size={18} /><div><strong>Не удалось загрузить задания</strong><span>{errorMessage(homeworkQuery.error)}</span></div><button onClick={() => void homeworkQuery.refetch()}>Повторить</button></div>
-      ) : filtered.length === 0 ? (
-        <section className="panel homework-empty"><EmptyState icon={<FileCheck2 size={21} />} title={filter === 'all' ? 'Заданий пока нет' : 'В этой категории пусто'} description={filter === 'all' ? 'Назначьте первое задание ученику и зафиксируйте срок.' : 'Измените фильтр или создайте задание.'} action={filter === 'all' ? <Button onClick={openCreate} icon={<Plus size={16} />}>Назначить задание</Button> : undefined} /></section>
-      ) : (
-        <div className="homework-grid">
-          {filtered.map((item) => {
+  function renderTask(item: HomeworkItem) {
             const status = homeworkStatus[item.status];
             return (
               <article className="homework-card" key={item.id}>
@@ -179,8 +148,50 @@ export default function HomeworkPage({ auth }: { auth: AuthPayload }) {
                 </div>
               </article>
             );
-          })}
-        </div>
+  }
+
+  return (
+    <div className="feature-page">
+      {toast && <Toast message={toast.message} tone={toast.tone} onClose={() => setToast(null)} />}
+      <PageHeader
+        eyebrow="Learn · Работа с заданиями"
+        title="Домашние задания"
+        description="Назначайте задания, отмечайте полученные работы и оставляйте оценку с обратной связью."
+        action={<div className="feature-mascot-action"><Mascot/><Button icon={<Plus size={17} />} onClick={openCreate}>Назначить задание</Button></div>}
+      />
+
+      <div className="homework-summary-grid">
+        <div className="homework-summary-card"><span className="homework-summary-icon summary-blue"><BookOpenCheck size={18} /></span><span><strong>{items.length}</strong><small>всего заданий</small></span></div>
+        <div className="homework-summary-card"><span className="homework-summary-icon summary-amber"><MessageSquareText size={18} /></span><span><strong>{reviewCount}</strong><small>на проверке</small></span></div>
+        <div className="homework-summary-card"><span className="homework-summary-icon summary-red"><Clock3 size={18} /></span><span><strong>{overdueCount}</strong><small>просрочено</small></span></div>
+        <div className="homework-summary-hint"><CircleAlert size={15} /><span>Сейчас отметку о сдаче вручную вносит преподаватель. Кабинет ученика и прикрепление ответа — следующий срез.</span></div>
+      </div>
+
+      <div className="homework-layout-controls"><div className="segmented" aria-label="Вид заданий">{([['board','Доска'],['list','Список'],['calendar','По срокам']] as const).map(([id,label])=><button type="button" key={id} aria-pressed={view===id} onClick={()=>setView(id)}>{label}</button>)}</div>
+      <div className="homework-filter-row" role="tablist" aria-label="Фильтр заданий">
+        {([
+          ['all', 'Все задания'],
+          ['in_review', 'На проверке'],
+          ['assigned', 'Назначены'],
+          ['graded', 'Проверены'],
+          ['overdue', 'Просрочены'],
+        ] as const).map(([value, label]) => <button key={value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>{label}{value === 'in_review' && reviewCount > 0 && <span>{reviewCount}</span>}</button>)}
+      </div>
+
+      </div>
+
+      {homeworkQuery.isPending ? <div className="panel-loading"><InlineLoading label="Загружаем задания…" /></div> : homeworkQuery.error ? (
+        <div className="page-error"><CircleAlert size={18} /><div><strong>Не удалось загрузить задания</strong><span>{errorMessage(homeworkQuery.error)}</span></div><button onClick={() => void homeworkQuery.refetch()}>Повторить</button></div>
+      ) : filtered.length === 0 ? (
+        <section className="panel homework-empty"><EmptyState icon={<FileCheck2 size={21} />} title={filter === 'all' ? 'Заданий пока нет' : 'В этой категории пусто'} description={filter === 'all' ? 'Назначьте первое задание ученику и зафиксируйте срок.' : 'Измените фильтр или создайте задание.'} action={filter === 'all' ? <Button onClick={openCreate} icon={<Plus size={16} />}>Назначить задание</Button> : undefined} /></section>
+      ) : (
+        view==='board' ? <div className="task-board">{[
+          ['assigned','Назначено',filtered.filter(x=>['assigned','overdue','revision'].includes(x.status))],
+          ['review','На проверке',filtered.filter(x=>x.status==='in_review')],
+          ['done','Выполнено',filtered.filter(x=>x.status==='graded')],
+        ].map(([id,title,value])=>{const cards=value as HomeworkItem[];return <section className={`task-column task-${id}`} key={String(id)}><h2>{String(title)} <span>{cards.length}</span></h2>{cards.length?cards.map(renderTask):<p>Нет заданий</p>}</section>;})}</div> :
+        <div className={view==='calendar'?'homework-date-list':'homework-grid'}>{view==='calendar'?[...new Set(filtered.map(x=>formatDate(x.dueAt,auth.organization.timezone)))].map(day=><section key={day}><h2>{day}</h2>{filtered.filter(x=>formatDate(x.dueAt,auth.organization.timezone)===day).map(renderTask)}</section>):filtered.map(renderTask)}</div>
+
       )}
 
       <Modal open={createOpen} onClose={() => { setCreateOpen(false); setFormError(null); }} title="Назначить задание" description="Создайте отдельное назначение для ученика. История старых работ не перезаписывается.">

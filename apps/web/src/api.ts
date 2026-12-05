@@ -38,6 +38,11 @@ function staticPreviewRequest<T>(path: string, method: string): T {
     return { items, nextCursor: null } as T;
   }
 
+  if (route.startsWith('/students/')) {
+    const student = previewStudents.find(item => item.id === route.slice('/students/'.length));
+    if (!student) throw new ApiError('Ученик не найден.', 404, 'STUDENT_NOT_FOUND');
+    return { ...student, privateNotes: student.fullName === 'София Петрова' ? 'Хорошо решает задачи на сохранение энергии. На следующем уроке повторить выбор системы отсчёта.' : '' } as T;
+  }
   const responses: Record<string, unknown> = {
     '/auth/me': previewAuth,
     '/dashboard/summary': previewDashboard,

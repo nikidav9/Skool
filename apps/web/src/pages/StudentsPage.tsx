@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Archive, CircleAlert, GraduationCap, Search, UserPlus, UsersRound } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import type { Student } from '../../../../packages/contracts/src/index';
 import { api, errorMessage } from '../api';
 import { Button, EmptyState, FormError, InlineLoading, Modal, PageHeader, StatusPill, Toast } from '../components/ui';
@@ -151,7 +151,7 @@ export default function StudentsPage({ auth }: { auth: AuthPayload }) {
                 <tbody>
                   {students.map((student, index) => (
                     <tr key={student.id}>
-                      <td><div className="student-name-cell"><span className={`student-avatar avatar-color-${index % 4}`}>{initials(student.fullName)}</span><span><strong>{student.fullName}</strong><small>{student.email || student.phone || 'Контакты не указаны'}</small></span></div></td>
+                      <td><div className="student-name-cell"><span className={`student-avatar avatar-color-${index % 4}`}>{initials(student.fullName)}</span><span><Link className="student-name-link" to={`/students/${student.id}`}>{student.fullName}</Link><small>{student.email || student.phone || 'Контакты не указаны'}</small></span></div></td>
                       <td><strong className="table-primary-text">{student.subject}</strong><small className="table-secondary-text">{student.level || 'Уровень не указан'}</small></td>
                       <td>{student.hourlyRateMinor ? formatMoney(student.hourlyRateMinor, auth.organization.currency) : <span className="muted-text">Не задана</span>}</td>
                       <td><span className={student.balanceMinor > 0 ? 'balance-positive' : student.balanceMinor < 0 ? 'balance-credit' : 'muted-text'}>{formatMoney(student.balanceMinor, auth.organization.currency)}</span></td>
