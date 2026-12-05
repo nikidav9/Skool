@@ -1,0 +1,158 @@
+/* TutorSpace studio: shared tokens for the sidebar, pages and native dialogs. */
+:root {
+  --ink:#202020;
+  --muted:#616166;
+  --soft-muted:#68686e;
+  --line:#e2e2e6;
+  --canvas:#fafafa;
+  --white:#fff;
+  --paper:#f3f3f5;
+  --graphite:#242424;
+  --lime:#d5fa64;
+  --lime-soft:#edfac9;
+  --purple:#7248cd;
+  --lavender:#f1ebfb;
+  --pink:#e765bf;
+  --frame-radius:24px;
+  --control-radius:999px;
+  --shadow-soft:none;
+  color:var(--ink);
+  background:var(--canvas);
+}
+body { font-size:15px; }
+::selection { color:var(--ink); background:var(--lime); }
+:where(button,a,input,textarea,select):focus-visible { outline:3px solid var(--purple); outline-offset:3px; }
+.brand { color:var(--ink); font-weight:820; font-size:clamp(19px,1.8vw,26px); letter-spacing:-.045em; }
+.brand > span:nth-child(2) > span { color:inherit; }
+.brand-symbol { width:34px; height:34px; flex:none; color:var(--lime); }
+.brand-symbol svg { display:block; width:100%; height:100%; }
+.brand-mark,.brand-mark-large { background:var(--lime); color:var(--ink); box-shadow:none; }
+.sidebar { background:var(--paper); border-color:var(--line); }
+.sidebar-label,.workspace-switcher,.sidebar-label-secondary { display:none; }
+.sidebar-top { padding-top:4px; margin-bottom:28px; }
+.main-nav { gap:6px; }
+.nav-link { min-height:47px; border-radius:16px; color:var(--ink); font-size:15px; font-weight:600; }
+.nav-link svg { color:currentColor; }
+.nav-link:hover { background:#eaeaed; color:var(--ink); }
+.nav-link.nav-link-active,.nav-link.nav-link-active:hover { background:var(--lime); color:var(--ink); font-weight:740; box-shadow:none; }
+.profile-avatar,.topbar-avatar,.workspace-avatar,.demo-avatar { background:var(--graphite); color:white; box-shadow:none; }
+.profile-meta strong,.topbar-page { color:var(--ink); }
+.profile-meta small,.topbar-date { color:var(--muted); }
+.topbar { background:var(--canvas); border-color:var(--line); }
+.global-search,.topbar-date-button { background:white; border-color:var(--line); border-radius:var(--control-radius); color:var(--ink); }
+.global-search input { font-size:13px; }
+.global-search input::placeholder { color:var(--muted); }
+.static-preview-banner { background:#f6f6f7; color:var(--muted); border-color:var(--line); font-size:12px; }
+.static-preview-banner strong,.static-preview-banner span { color:inherit; }
+.app-footer { color:var(--muted); border-color:var(--line); font-size:12px; }
+.page-content { max-width:1580px; width:100%; margin-inline:auto; }
+.page-header { margin-bottom:24px; }
+.page-header h1 { color:var(--ink); font-size:clamp(34px,4vw,54px); line-height:1.05; letter-spacing:-.05em; font-weight:800; }
+.page-description { color:var(--muted); font-size:14px; }
+.eyebrow,.panel-eyebrow,.module-kicker { color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.05em; }
+.button,.button-sm,.button-md { border-radius:var(--control-radius); font-size:13px; }
+.button-primary,.button-primary:hover:not(:disabled) { background:var(--graphite); color:#fff; box-shadow:none; }
+.button-primary:hover:not(:disabled) { background:#444; }
+.button-secondary { border-color:var(--line); color:var(--ink); }
+.button-secondary:hover:not(:disabled),.button-ghost:hover:not(:disabled),.icon-button:hover:not(:disabled) { background:var(--lime-soft); color:var(--ink); border-color:var(--lime-soft); }
+.button-soft { background:var(--lavender); color:#4b278e; }
+.icon-button { border-radius:50%; color:var(--ink); }
+.panel,.metric-card,.feature-summary-card,.finance-summary-card,.homework-card,.lesson-card { border:1px solid var(--line); border-radius:var(--frame-radius); background:white; box-shadow:none; min-width:0; }
+.panel-heading h2,.quick-actions-heading h2,.finance-note-panel h2 { color:var(--ink); font-size:clamp(19px, 2.2vw, 29px); line-height:1.08; letter-spacing:-.045em; font-weight:780; }
+.panel-period-link,.panel-link,.balance-link { color:var(--ink); font-size:13px; }
+.metric-top,.balance-subtitle,.metric-helper,.chart-footnote,.bar-chart-column > span,.week-month,.data-honesty-note { color:var(--muted); font-size:12px; }
+.metric-value,.balance-amount,.finance-chart-amount,.finance-summary-card > strong { color:var(--ink); font-weight:790; }
+.metric-icon,.quick-action-icon,.feature-summary-icon,.finance-note-icon { color:var(--ink); background:var(--lime-soft); border-radius:12px; }
+.metric-violet,.quick-violet { background:var(--lavender); }
+.metric-amber,.quick-amber { background:#f9e1f1; }
+.overview-top { align-items:stretch; margin-bottom:16px; }
+.next-lesson { display:flex; isolation:isolate; flex-direction:column; gap:20px; position:relative; overflow:hidden; min-width:0; min-height:310px; border-radius:var(--frame-radius); background:var(--graphite); color:white; padding:clamp(18px,2.4vw,32px); }
+.next-lesson h2 { margin:0; color:white; font-size:clamp(22px,2.7vw,35px); line-height:1.1; font-weight:790; letter-spacing:-.045em; }
+.next-lesson-card { z-index:1; position:relative; width:min(76%,390px); margin-top:auto; padding:clamp(14px,1.5vw,22px); border:2px solid #a15ce5; background:white; border-radius:22px; color:var(--ink); }
+.next-lesson-card h3 { margin:8px 0 3px; font-size:clamp(16px,1.7vw,24px); font-weight:760; line-height:1.2; letter-spacing:-.03em; overflow-wrap:anywhere; }
+.next-lesson-card p { margin:0 0 15px; font-size:13px; color:var(--muted); }
+.next-student { display:flex; align-items:center; gap:9px; font-weight:680; font-size:13px; }
+.next-student > span { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:var(--paper); font-size:10px; }
+.lesson-mascots { position:absolute; bottom:-1px; right:-5px; z-index:0; width:min(51%,315px); height:auto; }
+.week-panel { display:flex; flex-direction:column; padding:clamp(16px,2vw,27px); min-width:0; }
+.week-panel .panel-heading { align-items:center; }
+.week-month { margin:12px 0 9px; text-transform:capitalize; }
+.week-strip { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
+.week-strip button { display:grid; gap:6px; color:var(--ink); text-align:center; min-width:0; border:none; padding:0; background:transparent; cursor:pointer; }
+.week-strip button span { text-transform:capitalize; font-size:11px; color:var(--muted); }
+.week-strip button strong { position:relative; display:grid; place-items:start center; padding:10px 0; min-height:53px; border-radius:12px; background:var(--paper); font-size:15px; }
+.week-strip button[aria-pressed=true] strong { background:var(--lime); }
+.week-strip button:hover strong { box-shadow:inset 0 0 0 1px #96969c; }
+.week-strip button i { position:absolute; bottom:7px; width:6px; height:6px; border-radius:50%; background:var(--purple); }
+.week-slots { min-height:44px; margin-top:20px; display:flex; align-items:center; gap:7px; flex-wrap:wrap; color:var(--muted); font-size:12px; }
+.chart-panel,.check-panel,.balance-panel,.list-panel,.recent-panel,.quick-actions-panel { padding:clamp(16px,2vw,26px); }
+.bar-chart-track { width:min(14px,55%); border-radius:var(--control-radius); background:#f5f5f6; }
+.bar-chart-fill { border-radius:var(--control-radius); background:#747478; }
+.bar-chart-fill.bar-current,.finance-bar-chart .bar-chart-fill.bar-current { background:var(--graphite); }
+.chart-legend-dot,.day-marker { background:var(--ink); box-shadow:0 0 0 4px var(--lime-soft); }
+.chart-total-row > strong { color:var(--ink); font-size:clamp(24px,3.2vw,38px); font-weight:800; }
+.chart-total-row > span { color:var(--muted); font-size:12px; }
+.dashboard-columns:not(.overview-top) { margin-bottom:17px; }
+.dashboard-page .metric-grid { margin:17px 0; }
+.homework-card h2,.lesson-card-title-row h3,.finance-entries-heading h2,.data-table strong,.review-info strong,.upcoming-info strong,.quick-action-card strong,.student-mini-info strong { color:var(--ink); font-size:15px; font-weight:740; }
+:is(.homework-points,.homework-description,.homework-card-student,.homework-feedback,.due-date,.lesson-card-details,.lesson-card-time span,.lesson-not-finished,.schedule-timezone,.schedule-note,.finance-card-top small,.finance-card-foot,.finance-note-panel p,.finance-note-row,.finance-note-row strong,.finance-pagination-note,.bar-chart-value,.homework-summary-hint,.feature-summary-note,.review-info small,.upcoming-info span,.quick-action-card small,.student-mini-info small,.empty-state p,.balance-note,.recent-panel small) { color:var(--muted); font-size:12px; }
+.lesson-card-time strong,.schedule-day-heading h2 { color:var(--ink); font-size:15px; }
+.lesson-card-accent { background:var(--lime); }
+.schedule-tabs,.homework-filter-row { border-color:var(--line); border-radius:var(--control-radius); }
+.schedule-tabs button,.homework-filter-row button { min-height:35px; border-radius:var(--control-radius); color:var(--muted); font-size:12px; }
+.schedule-tabs button.active,.homework-filter-row button.active { color:var(--ink); background:var(--lime); font-weight:750; }
+.homework-summary-hint,.feature-summary-note { color:var(--muted); background:var(--paper); border-radius:16px; }
+.data-table :is(th,td) { font-size:13px; }
+.data-table th { background:var(--paper); color:var(--ink); }
+.data-table td { color:var(--ink); }
+.table-scroll,.table-wrap { max-width:100%; overflow-x:auto; }
+.table-search,.filter-select select,.field :is(input,select,textarea) { color:var(--ink); border-color:var(--line); border-radius:14px; }
+.table-search input,.filter-select select,.field :is(input,select,textarea) { font-size:14px; }
+.field,.modal-header p,.modal-hint,.checkbox-field { color:var(--muted); font-size:13px; }
+.modal { border:1px solid var(--line); border-radius:var(--frame-radius); color:var(--ink); }
+.modal-header h2 { color:var(--ink); font-size:23px; font-weight:790; letter-spacing:-.04em; }
+.modal::backdrop { background:#2227; }
+.auth-page { background:var(--paper); }
+.auth-page::before { display:none; }
+.auth-card { background:white; border-color:var(--line); border-radius:var(--frame-radius); box-shadow:none; }
+.auth-copy h1,.auth-copy h1 span,.auth-card-heading h2 { color:var(--ink); }
+.auth-copy h1 span { text-decoration:underline; text-decoration-color:var(--lime); text-decoration-thickness:.13em; text-underline-offset:.08em; }
+.auth-tabs button.active,.auth-kicker,.feature-check { color:var(--ink); background:var(--lime); }
+.module-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.module-card { padding:clamp(20px,3vw,36px); }
+.module-icon { display:grid; place-items:center; width:45px; height:45px; border-radius:15px; color:var(--ink); background:var(--lime); margin-bottom:14px; }
+.module-card h2,.linked-lesson h2 { margin:0; color:inherit; font-size:clamp(20px,2.6vw,30px); letter-spacing:-.04em; font-weight:780; }
+.module-card p,.linked-lesson p { color:var(--muted); font-size:14px; margin:8px 0 16px; }
+.module-card dl>div { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 12px; padding:11px 0; border-bottom:1px solid var(--line); }
+.module-card dt { color:var(--muted); }
+.module-card dd { margin:0; font-weight:650; overflow-wrap:anywhere; }
+.module-note { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:13px; margin-top:17px; }
+.module-note a { text-decoration:underline; }
+.module-pro { color:white; background:var(--graphite); }
+.module-pro p { color:#ddd; }
+.linked-lesson { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; border-color:#cbb4ef; padding:18px; margin-bottom:18px; }
+.linked-lesson p { margin-bottom:0; }
+@media (max-width:1100px) {
+  .next-lesson-card { width:min(90%,350px); }
+  .lesson-mascots { opacity:.9; }
+}
+@media (max-width:1000px) and (min-width:761px) {
+  .overview-top { grid-template-columns:1fr; }
+}
+@media (max-width:760px) {
+  .sidebar { padding-bottom:16px; overflow-y:auto; }
+  .static-preview-banner { padding:8px 13px; }
+  .next-lesson { min-height:265px; }
+  .overview-top,.module-grid { grid-template-columns:minmax(0,1fr); gap:12px; }
+  .lesson-mascots { width:min(48%,200px); }
+  .page-description,.page-header-action .button { font-size:13px; }
+  .next-lesson-card { width:min(88%,300px); }
+}
+@media (max-width:420px) {
+  .next-lesson-card { width:min(90%,270px); }
+  .lesson-mascots { width:38%; }
+  .week-strip button strong { min-height:47px; }
+  .lesson-card-time { width:39px; }
+}
+/* Keep wide data tables scrollable inside their cards, including hidden headings. */
+.data-table-wrap { position:relative; max-width:100%; }

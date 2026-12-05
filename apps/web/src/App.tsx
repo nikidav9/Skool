@@ -26,6 +26,7 @@ import StudentsPage from './pages/StudentsPage';
 import CalendarPage from './pages/CalendarPage';
 import HomeworkPage from './pages/HomeworkPage';
 import FinancePage from './pages/FinancePage';
+import { ClassroomPage, MaterialsPage, ProPage, SettingsPage } from './pages/AdditionalPages';
 
 const navItems = [
   { to: '/', label: 'Обзор', icon: LayoutDashboard, end: true },
@@ -33,6 +34,10 @@ const navItems = [
   { to: '/calendar', label: 'Расписание', icon: CalendarDays },
   { to: '/homework', label: 'Задания', icon: CheckSquare },
   { to: '/finance', label: 'Финансы', icon: CreditCard },
+  { to: '/materials', label: 'Материалы', icon: FileText },
+  { to: '/classroom', label: 'Учебный класс', icon: BookOpenCheck },
+  { to: '/settings', label: 'Настройки', icon: Settings2 },
+  { to: '/pro', label: 'Pro', icon: Sparkles },
 ];
 
 function SessionBoundary() {
@@ -206,7 +211,7 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (payload: AuthPayloa
 }
 
 function Brand() {
-  return <div className="brand"><span className="brand-mark"><BookOpenCheck size={19} /></span><span>Tutor<span>Space</span></span><span className="brand-version">2.0</span></div>;
+  return <div className="brand"><span className="brand-symbol" aria-hidden="true"><svg viewBox="0 0 38 38"><path fill="currentColor" d="M4 28 17 8c4-6 12-5 14 2l4 17c2 6-1 10-8 10H11C4 37 1 33 4 28Z"/></svg></span><span>Tutor<span>Space</span></span></div>;
 }
 
 function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Promise<void> }) {
@@ -255,14 +260,8 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
             </NavLink>
           ))}
         </nav>
-        <div className="sidebar-label sidebar-label-secondary">В разработке</div>
-        <nav className="main-nav muted-nav" aria-label="Модули в разработке">
-          <div className="nav-link nav-link-disabled" aria-disabled="true"><FileText size={18} /><span>Материалы</span><small>скоро</small></div>
-          <div className="nav-link nav-link-disabled" aria-disabled="true"><BookOpenCheck size={18} /><span>Курсы</span><small>скоро</small></div>
-          <div className="nav-link nav-link-disabled" aria-disabled="true"><Sparkles size={18} /><span>Учебный класс</span><small>скоро</small></div>
-        </nav>
         <div className="sidebar-bottom">
-          <div className="sidebar-help"><span className="help-icon"><CircleHelp size={16} /></span><div><strong>Нужна помощь?</strong><small>Ранний доступ к платформе</small></div></div>
+
           <div className="profile-row">
             <span className="profile-avatar">{initialsText}</span>
             <span className="profile-meta"><strong>{auth.user.fullName}</strong><small>{auth.organization.role === 'owner' ? 'Владелец' : 'Преподаватель'}</small></span>
@@ -280,7 +279,7 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
           <form className="global-search" onSubmit={submitSearch} role="search">
             <Search size={17} />
             <input value={searchValue} onChange={(event) => setSearchValue(event.target.value)} placeholder="Найти ученика…" aria-label="Поиск учеников" />
-            <kbd>⌘ K</kbd>
+
           </form>
           <div className="topbar-actions">
             <button className="topbar-date-button" onClick={() => { void queryClient.invalidateQueries(); }} title="Обновить данные"><Settings2 size={16} /><span>Обновить</span></button>
@@ -299,6 +298,10 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
             <Route path="/calendar" element={<CalendarPage auth={auth} />} />
             <Route path="/homework" element={<HomeworkPage auth={auth} />} />
             <Route path="/finance" element={<FinancePage auth={auth} />} />
+            <Route path="/materials" element={<MaterialsPage />} />
+            <Route path="/classroom" element={<ClassroomPage />} />
+            <Route path="/settings" element={<SettingsPage auth={auth} />} />
+            <Route path="/pro" element={<ProPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

@@ -37,6 +37,7 @@ export default function CalendarPage({ auth }: { auth: AuthPayload }) {
   const students = studentsQuery.data?.items ?? [];
   const selectedStudent = students.find((student) => student.id === selectedStudentId);
   const lessonList = lessonsQuery.data?.items ?? [];
+  const linkedLesson = lessonList.find(lesson => lesson.id === searchParams.get('lesson'));
   const now = Date.now();
   const visibleLessons = useMemo(() => lessonList.filter((lesson) => {
     const isPast = Date.parse(lesson.endAt) < now || lesson.status === 'completed' || lesson.status === 'cancelled';
@@ -131,6 +132,10 @@ export default function CalendarPage({ auth }: { auth: AuthPayload }) {
         action={<Button icon={<Plus size={17} />} onClick={openCreate}>Запланировать урок</Button>}
       />
 
+      {linkedLesson && <section className="panel linked-lesson" aria-label="Выбранное занятие">
+        <div><span className="module-kicker">Выбранное занятие</span><h2>{linkedLesson.title}</h2><p>{linkedLesson.studentName} · {formatDate(linkedLesson.startAt, auth.organization.timezone)} · {formatTime(linkedLesson.startAt, auth.organization.timezone)}–{formatTime(linkedLesson.endAt, auth.organization.timezone)}</p></div>
+        <Button variant="secondary" onClick={() => { const next = new URLSearchParams(searchParams); next.delete('lesson'); setSearchParams(next); }}>Скрыть детали</Button>
+      </section>}
       <div className="schedule-toolbar">
         <div className="schedule-tabs" role="tablist" aria-label="Период расписания">
           <button className={!showPast ? 'active' : ''} onClick={() => setShowPast(false)}>Предстоящие</button>
