@@ -3,6 +3,12 @@ import { BrowserRouter, HashRouter, Link, NavLink, Route, Routes, useLocation, u
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   BarChart3,
+  House,
+  ClipboardCheck,
+  GraduationCap,
+  Folder,
+  Settings,
+  CircleDollarSign,
   Bell,
   BookOpenCheck,
   CalendarDays,
@@ -32,8 +38,8 @@ import StudentsPage from './pages/StudentsPage';
 import CalendarPage from './pages/CalendarPage';
 import HomeworkPage from './pages/HomeworkPage';
 import StudentProfile from './pages/StudentProfile';
-import { DemoPortrait } from './components/ReferenceParts';
 import { Mascot } from './components/Mascot';
+import { ReferenceArt, ReferenceTeacher } from './components/ReferenceArt';
 import { PhotoStates } from './pages/PhotoStates';
 import { AnalyticsPage, EntryPreview, HelpPage, NotFoundPage, NotificationsPage, RolePreviewPage } from './pages/WorkspaceExtras';
 import FinancePage from './pages/FinancePage';
@@ -286,20 +292,23 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
           <button className="icon-button sidebar-close" onClick={() => setMobileNavOpen(false)} aria-label="Закрыть меню"><X size={18} /></button>
         </div>
         <Link className="workspace-switcher" to="/settings" onClick={()=>setMobileNavOpen(false)}>
-          {isStaticPreview?<DemoPortrait name={auth.user.fullName}/>:<span className="workspace-avatar">{initialsText}</span>}
+          {isStaticPreview?<ReferenceTeacher/>:<span className="workspace-avatar">{initialsText}</span>}
           <span className="workspace-meta"><strong>{auth.user.fullName}</strong><small>Преподаватель</small></span><ChevronDown size={14}/>
         </Link>
         <nav className="main-nav" aria-label="Основная навигация">
-          {shellNavItems.filter(item=>!['/pro','/settings'].includes(item.to)&&(!showFreeBadge||!['/classroom','/materials'].includes(item.to))&&(!(isStaticPreview&&miniHelp)||item.to!=='/help')&&(!isStaticPreview||demoRoute!=='overview'||item.to!=='/help')).map(({ to, label, icon: Icon, end }) => (
+          {shellNavItems.filter(item=>!['/pro','/settings'].includes(item.to)&&(!showFreeBadge||!['/classroom','/materials'].includes(item.to))&&(!(isStaticPreview&&miniHelp)||item.to!=='/help')&&(!isStaticPreview||demoRoute!=='overview'||item.to!=='/help')).map(({ to, label, icon, end }) => {
+            const Icon = isStaticPreview ? ({'/':House,'/homework':ClipboardCheck,'/classroom':GraduationCap,'/materials':Folder,'/finance':showFreeBadge?Folder:CircleDollarSign} as Record<string, typeof House>)[to] ?? icon : icon;
+            return (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => `nav-link ${isActive ? 'nav-link-active' : ''}`} onClick={() => setMobileNavOpen(false)}>
               <Icon size={18} strokeWidth={1.8} /><span>{isStaticPreview&&to==="/classroom"?"Курсы":label}</span>{isStaticPreview&&to==="/homework"&&<small className="photo-nav-count">{location.pathname==="/homework"?5:3}</small>}
             </NavLink>
-          ))}
+          );})}
           <NavLink to="/pro" className="reference-pro-link" onClick={()=>setMobileNavOpen(false)}><span className="pro-crown"><Crown size={20} fill="currentColor"/></span><span><strong>{isStaticPreview&&!showFreeBadge?"Pro план":"Перейти на Pro"}</strong><small>{isStaticPreview&&!showFreeBadge?"Активен до 12.07.2026":"Больше возможностей"}</small></span><ChevronDown size={14}/></NavLink>
           {isStaticPreview&&demoRoute==="overview"&&<NavLink to="/help" className="nav-link"><CircleHelp size={18}/><span>Помощь</span></NavLink>}
-          <NavLink to="/settings" className={({isActive})=>`nav-link ${isActive?'nav-link-active':''}`} onClick={()=>setMobileNavOpen(false)}><Settings2 size={18}/><span>Настройки</span></NavLink>
+          <NavLink to="/settings" className={({isActive})=>`nav-link ${isActive?'nav-link-active':''}`} onClick={()=>setMobileNavOpen(false)}>{isStaticPreview?<Settings size={18}/>:<Settings2 size={18}/>}<span>Настройки</span></NavLink>
         </nav>
         <div className="sidebar-bottom">
+          {isStaticPreview&&demoRoute==='calendar'&&<ReferenceArt name="calendar" className="ref-calendar-sidebar"/>}
           {!isStaticPreview&&<button className="icon-button logout-icon" onClick={() => void logout()} aria-label="Выйти из аккаунта"><LogOut size={16}/></button>}
         </div>
       </aside>

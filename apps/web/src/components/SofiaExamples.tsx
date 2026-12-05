@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, BarChart3, CalendarDays, Check, ClipboardList, Clock, Coins, FileText, GraduationCap, Lightbulb, Plus, Star, TrendingUp, TriangleAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { photoNotes, photoProgressMonths } from '../staticPreview';
-import { Mascot } from './Mascot';
+import { ReferenceArt } from './ReferenceArt';
 import { DemoPortrait, ReferenceHeading } from './ReferenceParts';
 import { Button, StatusPill } from './ui';
 
@@ -25,7 +25,7 @@ export function SofiaProgress() {
   const sections=['Обзор','Успеваемость','Задания','Динамика','Темы','Отчёты'];
   return <div className="photo-sofia-progress">
     <div className="photo-profile-toolbar photo-report-heading"><Link to="?tab=overview" className="icon-button" aria-label="К обзору ученика"><ArrowLeft size={19}/></Link><div><h1>Прогресс ученика</h1><p>Динамика обучения, успеваемость и результаты</p></div></div>
-    <div className="panel photo-sofia-strip"><DemoPortrait name="София Петрова" variant={1}/><div><b>София Петрова</b><small>10 класс · Математика</small><StatusPill tone="green">Активен</StatusPill></div><div><CalendarDays/>Занятий<b>32</b></div><div><Check/>Выполнено заданий<b>28 <small>(87%)</small></b></div><div><Star/>Средняя оценка<b>9.1/10</b></div><div><TrendingUp/>Прогресс<b>+18%</b></div><Mascot className="photo-report-mascot"/></div>
+    <div className="panel photo-sofia-strip"><DemoPortrait name="София Петрова" variant={1}/><div><b>София Петрова</b><small>10 класс · Математика</small><StatusPill tone="green">Активен</StatusPill></div><div><CalendarDays/>Занятий<b>32</b></div><div><Check/>Выполнено заданий<b>28 <small>(87%)</small></b></div><div><Star/>Средняя оценка<b>9.1/10</b></div><div><TrendingUp/>Прогресс<b>+18%</b></div><ReferenceArt name="progress" className="photo-report-mascot"/></div>
     <div className="pixel-report-controls"><div className="segmented profile-tabs" aria-label="Раздел прогресса">{sections.map(s=><button key={s} aria-pressed={s===view} onClick={()=>setView(s)}>{s}</button>)}</div><select className="reference-select" aria-label="Период прогресса" value={period} onChange={e=>setPeriod(e.target.value)}><option value="3">За 3 месяца</option><option value="6">За 6 месяцев</option></select></div>
     <div className="photo-progress-grid">
       {['Обзор','Динамика','Отчёты'].includes(view)&&<section className="panel profile-panel photo-dynamics"><ReferenceHeading icon={<BarChart3 size={20}/>} title="Динамика прогресса"/><ExampleGraph weekly={period==='3'}/></section>}
@@ -44,7 +44,7 @@ export function SofiaNotes({onEdit}:{onEdit:()=>void}) {
   const icons=[TrendingUp,GraduationCap,Star,TriangleAlert,FileText];
   return <div className="photo-notes">
     <div className="photo-profile-toolbar"><div><h2>Заметки об ученике</h2><p>Личные записи, наблюдения и важные комментарии</p></div><select aria-label="Категория заметок" className="reference-select" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Все категории</option>{photoNotes.map(([c])=><option key={c}>{c}</option>)}</select><Button onClick={onEdit} icon={<Plus size={17}/>}>Добавить заметку</Button></div>
-    <div className="photo-note-layout"><div className="photo-note-list">{photoNotes.map(([c,date,t,body],i)=>{const Icon=icons[i]!;return (!category||category===c)&&<article className="panel photo-note-row" key={c}><span className={`module-icon note-icon-${i}`}><Icon size={20}/></span><div><b>{c}</b><small>{date}</small></div><div><strong>{t}</strong><p>{body}</p></div></article>})}</div><aside><Mascot variant="notes"/><section className="panel profile-panel"><h2><Lightbulb size={20}/> Заметки помогают</h2>{['Отслеживать прогресс','Фиксировать сложности','Планировать дальнейшую работу','Хранить важные договорённости'].map(text=><p className="photo-note-tip" key={text}><Check size={16}/>{text}</p>)}</section></aside></div>
+    <div className="photo-note-layout"><div className="photo-note-list">{photoNotes.map(([c,date,t,body],i)=>{const Icon=icons[i]!;return (!category||category===c)&&<article className="panel photo-note-row" key={c}><span className={`module-icon note-icon-${i}`}><Icon size={20}/></span><div><b>{c}</b><small>{date}</small></div><div><strong>{t}</strong><p>{body}</p></div></article>})}</div><aside><ReferenceArt name="notes"/><section className="panel profile-panel"><h2><Lightbulb size={20}/> Заметки помогают</h2>{['Отслеживать прогресс','Фиксировать сложности','Планировать дальнейшую работу','Хранить важные договорённости'].map(text=><p className="photo-note-tip" key={text}><Check size={16}/>{text}</p>)}</section></aside></div>
   </div>;
 }
 

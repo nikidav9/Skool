@@ -9,6 +9,7 @@ import { ExampleGraph, SofiaCompact, SofiaFinance, SofiaNotes, SofiaProgress } f
 import { photoSofiaId, previewNow } from '../staticPreview';
 import { DemoPortrait } from '../components/ReferenceParts';
 import { Mascot } from '../components/Mascot';
+import { ReferenceArt } from '../components/ReferenceArt';
 import { formatDate, formatMoney, formatTime, initials } from '../format';
 import type { AuthPayload } from './shared';
 
@@ -52,7 +53,7 @@ export default function StudentProfile({id,auth}: {id:string;auth:AuthPayload}) 
   return <div className={`feature-page student-profile ${photo?`photo-profile-tab-${tab}`:""}`}>
     {!(photo&&tab==='progress')&&<><section className={`profile-hero faithful-profile-hero ${compact?"photo-compact-hero":""}`}>
       <Link className="icon-button profile-back" to="/students" aria-label="Вернуться к ученикам"><ArrowLeft size={20}/></Link>
-      {compact?<Mascot variant="compact" className="photo-compact-avatar"/>:isStaticPreview?<DemoPortrait name={p.fullName} variant={1} className="large-avatar"/>:<span className="large-avatar">{initials(p.fullName)}</span>}
+      {compact?<ReferenceArt name="compact" className="photo-compact-avatar"/>:isStaticPreview?<DemoPortrait name={p.fullName} variant={1} className="large-avatar"/>:<span className="large-avatar">{initials(p.fullName)}</span>}
       <div><h1>{p.fullName}</h1><p>Ученик {p.level&&` · ${p.level}`} · с {formatDate(p.createdAt,zone,{year:'numeric',month:'long'})}</p><div className="profile-badges"><StatusPill tone="amber">{p.subject}</StatusPill>{p.level&&<StatusPill tone="violet">{p.level}</StatusPill>}{photo&&<><StatusPill tone="amber">Алгебра</StatusPill><StatusPill tone="violet">Подготовка к ЕГЭ</StatusPill></>}</div></div>
       {tab!=='overview'&&<Mascot/>}{compact&&<div className="panel photo-compact-progress"><span>Общий прогресс</span><strong>72%</strong><progress value={72} max={100} aria-label="Общий прогресс"/></div>}
       <Button className="profile-edit" variant="secondary" icon={<Pencil size={16}/>} onClick={()=>{save.reset();setEdit(true);}}>Редактировать</Button>

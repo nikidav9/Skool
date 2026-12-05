@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft, Check, ChevronRight, Eye, GraduationCap, LockKeyhole, Mail, UserRound, UsersRound } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Mascot } from './Mascot';
-import { DemoPortrait } from './ReferenceParts';
+import { ReferenceArt, ReferenceTeacher } from './ReferenceArt';
 
 const roles=[['teacher','Преподаватель','Вести учеников, занятия и прогресс',GraduationCap],['student','Ученик','Учиться, выполнять задания и следить за успехами',UserRound],['parent','Родитель','Отслеживать обучение ребёнка и оплату',UsersRound]] as const;
 
@@ -20,8 +19,8 @@ export function PhotoEntry({mode}:{mode:'login'|'register'|'recovery'}) {
     </section>
   </div>;
   if(mode==='register'&&step==='profile')return <div className="feature-page"><section className="pixel-entry-card pixel-entry-config">
-    <div className="pixel-entry-title"><Link to={`/preview/register?step=credentials&role=${role}`} className="icon-button" aria-label="Назад"><ArrowLeft size={19}/></Link><div><h1>Настройка профиля</h1><p>Расскажите немного о себе</p></div><Mascot/></div>
-    <div className="pixel-entry-profile"><DemoPortrait name="Алексей Иванов"/><div><label className="field"><span>ФИО</span><input value={params.get('role')==='parent'?'Ирина Петрова':params.get('role')==='student'?'София Петрова':'Алексей Иванов'} readOnly/></label><label className="field"><span>Предметы</span><input value="Математика, Физика" readOnly/></label><label className="field"><span>Кратко о себе</span><textarea value="Опытный преподаватель, готовлю к ЕГЭ." readOnly rows={3}/></label></div></div>
+    <div className="pixel-entry-title"><Link to={`/preview/register?step=credentials&role=${role}`} className="icon-button" aria-label="Назад"><ArrowLeft size={19}/></Link><div><h1>Настройка профиля</h1><p>Расскажите немного о себе</p></div><ReferenceArt name="setup"/></div>
+    <div className="pixel-entry-profile"><ReferenceTeacher/><div><label className="field"><span>ФИО</span><input value={params.get('role')==='parent'?'Ирина Петрова':params.get('role')==='student'?'София Петрова':'Алексей Иванов'} readOnly/></label><label className="field"><span>Предметы</span><input value="Математика, Физика" readOnly/></label><label className="field"><span>Кратко о себе</span><textarea value="Опытный преподаватель, готовлю к ЕГЭ." readOnly rows={3}/></label></div></div>
     <Link to={params.get('role')==='student'?'/preview/student':params.get('role')==='parent'?'/preview/parent':'/'} className="button button-primary pixel-entry-next">Завершить просмотр настройки</Link>
     <p className="module-note">Демо: профиль не создаётся.</p>
   </section></div>;
@@ -38,6 +37,6 @@ export function PhotoEntry({mode}:{mode:'login'|'register'|'recovery'}) {
       {mode==='register'?<Link className="button button-primary" to={`/preview/register?step=profile&role=${params.get('role')??'teacher'}`}>Посмотреть настройку профиля</Link>:<button className="button button-primary" type="button" onClick={()=>setParams({demo:'1'})}>{recovery?'Отправить письмо':'Войти'}</button>}
       {params.get('demo')==='1'&&<p className="module-note" role="status">{recovery?'Демо: письмо не отправлено.':'Демо: вход не выполняется.'}</p>}
       <div className="pixel-entry-actions">{mode==='login'?<span>Нет аккаунта? <Link to="/preview/register">Зарегистрироваться</Link></span>:<Link to="/preview/login">Вернуться к входу</Link>}</div>
-    </div><Mascot variant={mode==='login'?'laptop':'homework'}/>
+    </div><ReferenceArt name={mode==='login'?'login':'setup'}/>
   </section></div>;
 }

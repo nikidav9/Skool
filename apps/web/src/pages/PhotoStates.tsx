@@ -2,6 +2,7 @@ import { ArrowLeft, BookOpenCheck, CalendarDays, CircleCheck, CircleX, Crown, Fo
 import { Link, useParams } from 'react-router-dom';
 import { PhotoError } from '../components/PhotoWorkspace';
 import { Mascot } from '../components/Mascot';
+import { ReferenceArt } from '../components/ReferenceArt';
 import { isStaticPreview } from '../api';
 import { PageHeader, StatusPill } from '../components/ui';
 import { NotFoundPage } from './WorkspaceExtras';
@@ -33,7 +34,7 @@ export function PhotoStates() {
   if(state==='500')return <PhotoError server/>;
   if(state==='denied'||state==='limit')return <div className={`feature-page photo-example-state photo-example-${state}`}>
     <section className="photo-state">
-      <div className="state-art"><Mascot variant={state==='denied'?'lock':'laptop'}/>{state==='limit'&&<span className="state-icon state-yellow"><Crown size={31}/></span>}</div>
+      <div className="state-art"><ReferenceArt name={state==='denied'?'access':'limit'}/></div>
       <h1>{item.title}</h1>
       {state==='denied'?<p>У вас нет прав для просмотра этой страницы.<br/>Обратитесь к администратору или используйте другой аккаунт.</p>:<><p>Вы использовали все возможности Free-плана:<br/>16 из 16 учеников. Чтобы продолжать работу<br/>без ограничений, перейдите на Pro.</p>
         <div className="panel photo-plan-perks"><ul>{['Неограниченное число учеников','Расширенная аналитика и отчёты','Хранение материалов до 100 ГБ','Приоритетная поддержка'].map(t=><li key={t}><CircleCheck size={18}/>{t}</li>)}</ul><div><Crown size={34}/><strong>TutorSpace Pro</strong><span>от <b>499 ₽</b>/мес</span></div></div></>}

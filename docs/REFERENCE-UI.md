@@ -46,3 +46,13 @@
 | Финансовый обзор | 26,4 → 1,8 px |
 
 По остальным крупным снимкам поправлены карточка и отчёт Софии, история, счета, заметки, краткий обзор, неделя и месяц расписания, сообщения об отсутствии доступа и лимите. Из читаемых фрагментов коллажей воссозданы вход, выбор роли, первичная настройка, восстановление, уведомления, помощь и экраны 404/500. Эти формы не принимают и не отправляют реальные данные. Проверено 26 экранов и состояний при исходной ширине референсов и 360 px, включая переходы, фильтры и формы. Снимки не встраиваются в сайт. Иллюстрации воссозданы в SVG, реальные контакты не перенесены, кириллический шрифт сайта сохранён. Остальные детали мелких коллажей не заявлены как попиксельная копия.
+
+### Source artwork
+Visual fragments of the supplied screenshots (illustrations only) are used on
+the Pro and Free overviews, homework, weekly calendar, learner compact view,
+notes and progress, sign-in, profile setup, and demo access states. The teacher
+avatar uses the illustrated icon from the Pro overview. Images contain no
+screen-sized mockups, inputs, contact details or data. Text, buttons, filters,
+tables and charts continue to render as UI. The existing font is unchanged.
+The collage references still cannot specify unseen states or all desktop and
+mobile layouts pixel-for-pixel.

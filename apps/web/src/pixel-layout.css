@@ -334,3 +334,38 @@
   .pixel-free .photo-next-layout .faithful-timeline a{min-height:calc(30*var(--u))}
   .pixel-overview .topbar .global-search{margin-right:calc(25*var(--u))}
 }
+
+/* Original decorative fragments from the supplied mockups. Fade just the
+   photograph's background at the boundary; keep text and data in the DOM. */
+.pixel-demo .ref-art {
+  object-fit: contain;
+  pointer-events:none;
+  mask-image:linear-gradient(90deg,transparent,#000 4% 96%,transparent),linear-gradient(transparent,#000 4% 96%,transparent);
+  mask-composite:intersect;
+}
+.pixel-demo .ref-art-teacher { object-fit:cover; }
+.pixel-demo .ref-art-homework {
+  mask-image:linear-gradient(90deg,transparent,#000 4% 96%,transparent),linear-gradient(transparent,#000 5%);
+}
+.pixel-demo .ref-art-login {
+  justify-self:end;
+  max-height:390px;
+  object-position:right center;
+}
+.pixel-demo .ref-calendar-sidebar { display:none; }
+@media(min-width:1000px){
+  .pixel-overview .photo-next-layout .faithful-next .ref-art-overviewPro{
+    width:calc(254*var(--u));right:calc(13*var(--u));bottom:calc(14*var(--u));
+  }
+  .pixel-free .photo-next-layout .faithful-next .ref-art-overviewFree{
+    width:calc(245*var(--u));right:calc(16*var(--u));bottom:calc(13*var(--u));
+  }
+  .pixel-calendar:has(.ref-calendar-week) .ref-calendar-sidebar{
+    display:block;width:min(100%,calc(247*var(--u)));height:auto;margin:8px auto 0;
+  }
+}
+@media(max-width:760px){
+  .pixel-demo .ref-art-login{justify-self:center;height:auto;max-height:164px;}
+}
+.pixel-demo .metric-growth { display:inline-flex;align-items:center;gap:6px;white-space:nowrap; }
+.pixel-overview .nav-link-active[href="#/"] svg,.pixel-free .nav-link-active[href="#/"] svg{color:#095fc8;fill:#095fc8;}

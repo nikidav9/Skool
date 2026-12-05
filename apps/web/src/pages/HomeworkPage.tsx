@@ -1,4 +1,5 @@
 import { DemoPortrait } from '../components/ReferenceParts';
+import { ReferenceArt } from '../components/ReferenceArt';
 import { Mascot } from '../components/Mascot';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -152,7 +153,7 @@ export default function HomeworkPage({ auth }: { auth: AuthPayload }) {
 
   return (<div className="feature-page faithful-homework">
       {toast && <Toast message={toast.message} tone={toast.tone} onClose={() => setToast(null)} />}
-      <header className="reference-feature-header"><div><h1>Домашние задания</h1><p>Назначайте задания, отслеживайте выполнение и проверяйте результаты</p></div><div className="task-hero"><Mascot variant="homework"/><span>{isStaticPreview?<>Отличная работа!<br/>У вас <strong>{reviewCount} заданий</strong><br/>на проверке ✨</>:<>На проверке: <strong>{reviewCount}</strong></>}</span></div></header>
+      <header className="reference-feature-header"><div><h1>Домашние задания</h1><p>Назначайте задания, отслеживайте выполнение и проверяйте результаты</p></div><div className="task-hero">{isStaticPreview?<ReferenceArt name="homework"/>:<Mascot variant="homework"/>}<span>{isStaticPreview?<>Отличная работа!<br/>У вас <strong>{reviewCount} заданий</strong><br/>на проверке ✨</>:<>На проверке: <strong>{reviewCount}</strong></>}</span></div></header>
       <div className="homework-layout-controls">
         <div className="segmented" aria-label="Вид заданий">{([['board','Доска',Layers],['list','Список',List],['calendar','Календарь',CalendarDays]] as const).map(([id,label,Icon])=><button type="button" key={id} aria-pressed={view===id} onClick={()=>setView(id)}><Icon size={16}/>{label}</button>)}</div>
         <select className="reference-select" aria-label="Предмет" value={subject} onChange={e=>setSubject(e.target.value)}><option value="">Все предметы</option>{[...new Set(students.map(s=>s.subject))].map(s=><option key={s}>{s}</option>)}</select>
