@@ -10,7 +10,9 @@
 
 ## Публичный статический предпросмотр на GitHub Pages
 
-URL проекта: <https://nikidav9.github.io/Skool/>. Workflow `.github/workflows/pages.yml` публикует только Vite build из текущей рабочей ветки. В этой сборке HashRouter работает на project path, API заменён локальными синтетическими fixture-данными, все изменяющие запросы отклоняются. Нет настоящей аутентификации, API, хранения данных, платежей или бэкенда; это read-only просмотр интерфейса, а не production deployment.
+Целевой URL проекта: <https://nikidav9.github.io/Skool/>. Workflow `.github/workflows/pages.yml` публикует только Vite build из текущей рабочей ветки. В этой сборке HashRouter работает на project path, API заменён локальными синтетическими fixture-данными, все изменяющие запросы отклоняются. Нет настоящей аутентификации, API, хранения данных, платежей или бэкенда; это read-only просмотр интерфейса, а не production deployment.
+
+**Текущий статус:** workflow подготовлен и запушен, но Pages в настройках репозитория пока не включён; GitHub остановил шаг Configure Pages. Для активации откройте `Settings → Pages → Build and deployment → Source → GitHub Actions`, затем запустите workflow `Publish GitHub Pages preview` для ветки `arena/1f7ca538-skool`. Либо переподключите GitHub в Arena с разрешениями `administration:write` и `pages:write`.
 
 ## Ограничение
 

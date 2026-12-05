@@ -10,7 +10,7 @@
 | Data / DBA | Tenant model, FK/unique/indexes, миграции, money/date correctness | SQLite dev migration; FK на составные tenant-ссылки; деньги в minor units; тесты DST | PostgreSQL schema/migrations, exclusion constraint, планы запросов |
 | Security / privacy | Threat model, IDOR/CSRF, credentials, PII, uploads, policy | Argon2id, hashed opaque session token, CSRF, rate limit auth, Helmet, tenant-scoped queries | Email verification, recovery, invitations, 2FA, upload scanning, retention/legal review |
 | QA | Unit/integration/E2E/security/load | 6 тестов; интеграционный flow, tenant isolation, migration reopen | Playwright, PG concurrent booking, webhook/replay, cross-role suite, k6 |
-| DevOps / reliability | CI, containers, deploy, backup/restore, monitoring | CI workflow, локальный SQLite backup/restore; подготовлен GitHub Pages workflow для статического предпросмотра | PostgreSQL, Docker Compose, production DB backup/restore drill, monitoring; Pages preview не является backend deployment |
+| DevOps / reliability | CI, containers, deploy, backup/restore, monitoring | CI workflow, локальный SQLite backup/restore; Pages workflow/build подготовлены, активация ждёт repository Pages setting | PostgreSQL, Docker Compose, production DB backup/restore drill, monitoring; Pages preview не является backend deployment |
 | Research | Конкурентный анализ на проверяемых источниках | Создана пустая матрица; без выдуманных сравнений | Собрать официальные страницы/прайсы и дату доступа в разрешённой среде |
 
 ## Координация
