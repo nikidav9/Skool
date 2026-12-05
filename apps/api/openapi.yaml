@@ -1,0 +1,525 @@
+openapi: 3.1.0
+info:
+  title: TutorSpace API
+  version: 0.1.0
+  description: >-
+    Implemented local prototype slice only. Routes omitted from this file are not
+    implemented unless explicitly described in docs/API.md. Do not treat the API as
+    production-ready; see docs/DECISIONS.md and docs/SECURITY.md.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+tags:
+  - name: Health
+  - name: Auth
+  - name: Dashboard
+  - name: Students
+  - name: Lessons
+  - name: Homework
+  - name: Finance
+paths:
+  /healthz:
+    get:
+      tags: [Health]
+      security: []
+      summary: API liveness
+      responses:
+        '200':
+          description: Service is running
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, const: ok }
+                  service: { type: string }
+                  version: { type: string }
+                required: [status, service, version]
+  /auth/register:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Create a tutor account and workspace
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, email, password, organizationName]
+              properties:
+                fullName: { type: string, minLength: 2, maxLength: 120 }
+                email: { type: string, format: email }
+                password: { type: string, minLength: 12, maxLength: 128 }
+                organizationName: { type: string, minLength: 2, maxLength: 120 }
+                timezone: { type: string, example: Europe/Tirane }
+      responses:
+        '201':
+          description: Account, workspace, owner membership and session created
+          headers:
+            Set-Cookie: { schema: { type: string }, description: HttpOnly session cookie }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthPayload' }
+        '400': { $ref: '#/components/responses/ApiError' }
+        '409': { $ref: '#/components/responses/ApiError' }
+        '429': { $ref: '#/components/responses/ApiError' }
+  /auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Start a session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 1, maxLength: 128 }
+      responses:
+        '200':
+          description: Session started
+          headers:
+            Set-Cookie: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthPayload' }
+        '401': { $ref: '#/components/responses/ApiError' }
+        '429': { $ref: '#/components/responses/ApiError' }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Current user and workspace; also returns the stable session-bound CSRF token
+      responses:
+        '200':
+          description: Current session context
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthPayload' }
+        '401': { $ref: '#/components/responses/ApiError' }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke current session
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '204': { description: Session revoked }
+        '401': { $ref: '#/components/responses/ApiError' }
+        '403': { $ref: '#/components/responses/ApiError' }
+  /dashboard/summary:
+    get:
+      tags: [Dashboard]
+      summary: Current tutor overview, calculated from workspace data
+      responses:
+        '200':
+          description: Dashboard counts and real aggregates
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [activeStudents, lessonsToday, monthIncomeMinor, outstandingMinor, creditBalanceMinor, homeworkToReview, upcomingLessons, homeworkToCheck, recentStudents, monthlyIncome]
+                properties:
+                  activeStudents: { type: integer }
+                  lessonsToday: { type: integer }
+                  monthIncomeMinor: { type: integer }
+                  outstandingMinor: { type: integer }
+                  creditBalanceMinor: { type: integer }
+                  homeworkToReview: { type: integer }
+                  upcomingLessons: { type: array, items: { $ref: '#/components/schemas/Lesson' } }
+                  homeworkToCheck: { type: array, items: { $ref: '#/components/schemas/Homework' } }
+                  recentStudents: { type: array, items: { $ref: '#/components/schemas/Student' } }
+                  monthlyIncome: { type: array, items: { $ref: '#/components/schemas/MonthlyIncome' } }
+        '401': { $ref: '#/components/responses/ApiError' }
+  /students:
+    get:
+      tags: [Students]
+      summary: Tenant-scoped student list
+      parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: status, in: query, schema: { type: string, enum: [new, trial, active, paused, completed, archived] } }
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+      responses:
+        '200':
+          description: Cursor-paginated students
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, nextCursor]
+                properties:
+                  items: { type: array, items: { $ref: '#/components/schemas/Student' } }
+                  nextCursor: { type: [string, 'null'] }
+        '401': { $ref: '#/components/responses/ApiError' }
+    post:
+      tags: [Students]
+      summary: Create student in current workspace
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentCreate' }
+      responses:
+        '201':
+          description: Student created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Student' }
+        '400': { $ref: '#/components/responses/ApiError' }
+        '401': { $ref: '#/components/responses/ApiError' }
+        '403': { $ref: '#/components/responses/ApiError' }
+  /students/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [Students]
+      summary: Read a student; cross-tenant and missing resources both return 404
+      responses:
+        '200':
+          description: Student profile including private notes (tutor role only in current slice)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Student' }
+                  - type: object
+                    properties: { privateNotes: { type: string } }
+        '404': { $ref: '#/components/responses/ApiError' }
+    patch:
+      tags: [Students]
+      summary: Update student fields or archive
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentPatch' }
+      responses:
+        '200':
+          description: Updated student
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Student' }
+        '404': { $ref: '#/components/responses/ApiError' }
+  /lessons:
+    get:
+      tags: [Lessons]
+      summary: List lessons by start time
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: List of workspace lessons
+          content:
+            application/json:
+              schema:
+                type: object
+                properties: { items: { type: array, items: { $ref: '#/components/schemas/Lesson' } } }
+    post:
+      tags: [Lessons]
+      summary: Schedule a lesson; overlapping tutor bookings are rejected
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [studentId, title, startAt, endAt, priceMinor]
+              properties:
+                studentId: { type: string, format: uuid }
+                title: { type: string, minLength: 2, maxLength: 160 }
+                startAt: { type: string, format: date-time }
+                endAt: { type: string, format: date-time }
+                priceMinor: { type: integer, minimum: 0 }
+                notes: { type: string, maxLength: 2000 }
+      responses:
+        '201':
+          description: Lesson created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Lesson' }
+        '409': { $ref: '#/components/responses/ApiError' }
+  /lessons/{id}/complete:
+    post:
+      tags: [Lessons]
+      summary: Complete lesson and idempotently create one charge
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200':
+          description: Completed lesson
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Lesson' }
+        '404': { $ref: '#/components/responses/ApiError' }
+        '409': { $ref: '#/components/responses/ApiError' }
+  /lessons/{id}/cancel:
+    post:
+      tags: [Lessons]
+      summary: Cancel lesson without creating charge
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200': { description: Lesson cancelled, content: { application/json: { schema: { $ref: '#/components/schemas/Lesson' } } } }
+        '404': { $ref: '#/components/responses/ApiError' }
+  /homework:
+    get:
+      tags: [Homework]
+      summary: List assignments
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [assigned, in_review, graded, revision, overdue] } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200': { description: Assignments, content: { application/json: { schema: { type: object, properties: { items: { type: array, items: { $ref: '#/components/schemas/Homework' } } } } } } }
+    post:
+      tags: [Homework]
+      summary: Assign homework to one student
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [studentId, title, dueAt]
+              properties:
+                studentId: { type: string, format: uuid }
+                title: { type: string, minLength: 2, maxLength: 160 }
+                description: { type: string, maxLength: 4000 }
+                dueAt: { type: string, format: date-time }
+                maxScore: { type: integer, minimum: 1, maximum: 100000, default: 100 }
+      responses:
+        '201': { description: Assignment created, content: { application/json: { schema: { $ref: '#/components/schemas/Homework' } } } }
+  /homework/{id}/mark-submitted:
+    post:
+      tags: [Homework]
+      summary: Tutor manually records that a work was received
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '200': { description: Assignment moved to review, content: { application/json: { schema: { $ref: '#/components/schemas/Homework' } } } }
+        '409': { $ref: '#/components/responses/ApiError' }
+  /homework/{id}/review:
+    post:
+      tags: [Homework]
+      summary: Grade received work or return it for revision
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [score, feedback]
+              properties:
+                score: { type: integer, minimum: 0 }
+                feedback: { type: string, minLength: 1, maxLength: 3000 }
+                needsRevision: { type: boolean, default: false }
+      responses:
+        '200': { description: Review saved, content: { application/json: { schema: { $ref: '#/components/schemas/Homework' } } } }
+        '409': { $ref: '#/components/responses/ApiError' }
+  /finance/summary:
+    get:
+      tags: [Finance]
+      summary: Month-to-date cash receipts, open balance and recent ledger entries
+      parameters:
+        - { name: cursor, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Financial summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  incomeMonthMinor: { type: integer }
+                  outstandingMinor: { type: integer }
+                  creditBalanceMinor: { type: integer }
+                  collectedMonthMinor: { type: integer }
+                  chargesMonthMinor: { type: integer }
+                  entries: { type: array, items: { $ref: '#/components/schemas/LedgerEntry' } }
+                  nextCursor: { type: [string, 'null'] }
+                  monthlyIncome: { type: array, items: { $ref: '#/components/schemas/MonthlyIncome' } }
+  /finance/payments:
+    post:
+      tags: [Finance]
+      summary: Record a manual payment in the ledger; no provider is contacted
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [studentId, amountMinor, method, idempotencyKey]
+              properties:
+                studentId: { type: string, format: uuid }
+                amountMinor: { type: integer, minimum: 1 }
+                method: { type: string, enum: [cash, bank_transfer, sandbox] }
+                note: { type: string, maxLength: 500 }
+                idempotencyKey: { type: string, minLength: 8, maxLength: 120 }
+      responses:
+        '201': { description: Payment ledger entry created }
+        '200': { description: Idempotent replay returned existing entry }
+        '409': { $ref: '#/components/responses/ApiError' }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: tutorspace_session
+  parameters:
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema: { type: string }
+  responses:
+    ApiError:
+      description: Standard error envelope
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+  schemas:
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            details: {}
+            requestId: { type: string, format: uuid }
+    AuthPayload:
+      type: object
+      required: [user, organization, csrfToken]
+      properties:
+        csrfToken: { type: string }
+        user:
+          type: object
+          required: [id, email, fullName, timezone, locale]
+          properties:
+            id: { type: string, format: uuid }
+            email: { type: string, format: email }
+            fullName: { type: string }
+            timezone: { type: string }
+            locale: { type: string }
+        organization:
+          type: object
+          required: [id, name, type, timezone, currency, role]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            type: { type: string, enum: [private_tutor, center] }
+            timezone: { type: string }
+            currency: { type: string }
+            role: { type: string }
+    Student:
+      type: object
+      required: [id, fullName, email, phone, subject, level, status, hourlyRateMinor, balanceMinor, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string }
+        email: { type: [string, 'null'] }
+        phone: { type: [string, 'null'] }
+        subject: { type: string }
+        level: { type: string }
+        status: { type: string, enum: [new, trial, active, paused, completed, archived] }
+        hourlyRateMinor: { type: integer }
+        balanceMinor: { type: integer }
+        createdAt: { type: string, format: date-time }
+    StudentCreate:
+      type: object
+      required: [fullName, subject]
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 140 }
+        email: { type: [string, 'null'], format: email }
+        phone: { type: [string, 'null'] }
+        subject: { type: string, minLength: 1, maxLength: 80 }
+        level: { type: string, maxLength: 100 }
+        status: { type: string, enum: [new, trial, active, paused, completed, archived] }
+        hourlyRateMinor: { type: integer, minimum: 0 }
+        privateNotes: { type: string, maxLength: 4000 }
+    StudentPatch:
+      type: object
+      minProperties: 1
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 140 }
+        email: { type: [string, 'null'], format: email }
+        phone: { type: [string, 'null'] }
+        subject: { type: string, minLength: 1, maxLength: 80 }
+        level: { type: string, maxLength: 100 }
+        status: { type: string, enum: [new, trial, active, paused, completed, archived] }
+        hourlyRateMinor: { type: integer, minimum: 0 }
+        privateNotes: { type: string, maxLength: 4000 }
+    Lesson:
+      type: object
+      required: [id, studentId, studentName, title, startAt, endAt, status, priceMinor, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        studentId: { type: string, format: uuid }
+        studentName: { type: string }
+        title: { type: string }
+        startAt: { type: string, format: date-time }
+        endAt: { type: string, format: date-time }
+        status: { type: string }
+        priceMinor: { type: integer }
+        createdAt: { type: string, format: date-time }
+    Homework:
+      type: object
+      required: [id, studentId, studentName, title, description, dueAt, maxScore, status, isOverdue, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        studentId: { type: string, format: uuid }
+        studentName: { type: string }
+        title: { type: string }
+        description: { type: string }
+        dueAt: { type: string, format: date-time }
+        maxScore: { type: integer }
+        status: { type: string, enum: [assigned, in_review, graded, revision, overdue] }
+        score: { type: [integer, 'null'] }
+        feedback: { type: [string, 'null'] }
+        isOverdue: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    LedgerEntry:
+      type: object
+      required: [id, studentId, studentName, type, amountMinor, currency, note, method, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        studentId: { type: string, format: uuid }
+        studentName: { type: string }
+        type: { type: string, enum: [charge, payment, refund, expense] }
+        amountMinor: { type: integer }
+        currency: { type: string }
+        note: { type: string }
+        method: { type: [string, 'null'], enum: [cash, bank_transfer, sandbox, null] }
+        createdAt: { type: string, format: date-time }
+    MonthlyIncome:
+      type: object
+      required: [month, amountMinor]
+      properties:
+        month: { type: string }
+        amountMinor: { type: integer }
