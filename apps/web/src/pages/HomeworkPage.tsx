@@ -1,11 +1,12 @@
+import { DemoPortrait } from '../components/ReferenceParts';
 import { Mascot } from '../components/Mascot';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpenCheck, Check, CircleAlert, Clock3, FileCheck2, MessageSquareText, Plus, RotateCcw } from 'lucide-react';
+import { BookOpenCheck, CalendarDays, Check, CircleCheck, Ellipsis, Layers, List, CircleAlert, FileCheck2, Plus } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import type { HomeworkItem, Student } from '../../../../packages/contracts/src/index';
-import { api, errorMessage } from '../api';
-import { Button, EmptyState, FormError, InlineLoading, Modal, PageHeader, StatusPill, Toast } from '../components/ui';
+import { api, errorMessage, isStaticPreview } from '../api';
+import { Button, EmptyState, FormError, InlineLoading, Modal, StatusPill, Toast } from '../components/ui';
 import { formatDate, localInputToIso, toLocalInputValue } from '../format';
 import { CreateLink, type AuthPayload } from './shared';
 
@@ -17,13 +18,15 @@ const homeworkStatus: Record<HomeworkItem['status'], { label: string; tone: 'neu
   overdue: { label: 'Просрочено', tone: 'red' },
 };
 
-type Filter = 'all' | 'in_review' | 'assigned' | 'graded' | 'overdue';
+type Filter = 'all' | HomeworkItem['status'];
 
 export default function HomeworkPage({ auth }: { auth: AuthPayload }) {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedHomework, setSelectedHomework] = useState<HomeworkItem | null>(null);
+  const [subject,setSubject]=useState('');
+  const [studentIdFilter,setStudentIdFilter]=useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [formError, setFormError] = useState<string | null>(null);
   const [reviewError, setReviewError] = useState<string | null>(null);
@@ -42,7 +45,10 @@ export default function HomeworkPage({ auth }: { auth: AuthPayload }) {
   const studentsQuery = useQuery({ queryKey: ['students', 'for-homework'], queryFn: () => api<{ items: Student[] }>('/students?limit=100&status=active') });
   const items = homeworkQuery.data?.items ?? [];
   const students = studentsQuery.data?.items ?? [];
-  const filtered = useMemo(() => filter === 'all' ? items : items.filter((item) => item.status === filter), [filter, items]);
+  const filtered = items.filter(item => (filter==='all'||item.status===filter)&&(!studentIdFilter||item.studentId===studentIdFilter)&&(!subject||students.find(s=>s.id===item.studentId)?.subject===subject));
+  const task = items.find(x=>x.id===searchParams.get('task'));
+  const openTask = (id:string) => {const next=new URLSearchParams(searchParams);next.set('task',id);setSearchParams(next);};
+  const closeTask = () => {const next=new URLSearchParams(searchParams);next.delete('task');setSearchParams(next);};
 
   const createMutation = useMutation({
     mutationFn: (body: Record<string, unknown>) => api<HomeworkItem>('/homework', { method: 'POST', body }),
@@ -126,73 +132,51 @@ export default function HomeworkPage({ auth }: { auth: AuthPayload }) {
 
   const [view, setView] = useState<"board" | "list" | "calendar">("board");
   const reviewCount = items.filter((item) => item.status === 'in_review').length;
-  const overdueCount = items.filter((item) => item.status === 'overdue').length;
 
   function renderTask(item: HomeworkItem) {
-            const status = homeworkStatus[item.status];
-            return (
-              <article className="homework-card" key={item.id}>
-                <div className="homework-card-top"><StatusPill tone={status.tone}>{status.label}</StatusPill><span className="homework-points">до {item.maxScore} баллов</span></div>
-                <h2>{item.title}</h2>
-                <p className="homework-description">{item.description || 'Инструкция не добавлена.'}</p>
-                <div className="homework-card-student"><span className="student-mini-avatar avatar-color-2">{item.studentName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('')}</span><strong>{item.studentName}</strong></div>
-                <div className="homework-card-footer"><span className={item.isOverdue ? 'due-date due-overdue' : 'due-date'}><Clock3 size={14} />{item.isOverdue ? 'Срок прошёл' : `До ${formatDate(item.dueAt, auth.organization.timezone, { year: undefined })}`}</span>
-                  {item.status === 'graded' && item.score !== null && <span className="graded-score">{item.score}/{item.maxScore}</span>}
-                </div>
-                {item.feedback && <div className="homework-feedback"><MessageSquareText size={14} /><span>{item.feedback}</span></div>}
-                <div className="homework-card-actions">
-                  {['assigned', 'overdue', 'revision'].includes(item.status) && <Button variant="secondary" size="sm" icon={<Check size={15} />} disabled={submitMutation.isPending} onClick={() => submitMutation.mutate(item.id)}>Получено → в проверку</Button>}
-                  {item.status === 'in_review' && <Button size="sm" icon={<FileCheck2 size={15} />} onClick={() => { setSelectedHomework(item); setReviewError(null); }}>Проверить</Button>}
-                  {item.status === 'graded' && <span className="review-complete"><Check size={15} /> Проверено</span>}
-                  {item.status === 'revision' && <span className="revision-note"><RotateCcw size={14} /> Ожидает доработки</span>}
-                </div>
-              </article>
-            );
+    const status=homeworkStatus[item.status];
+    const index=Math.max(0,students.findIndex(s=>s.id===item.studentId));
+    const subjectLabel=students.find(s=>s.id===item.studentId)?.subject;
+    return <article className="reference-task-card" key={item.id}>
+      {isStaticPreview?<DemoPortrait name={item.studentName} variant={index}/>:<span className="student-mini-avatar">{item.studentName.slice(0,1)}</span>}
+      <div className="reference-task-content"><span>{item.studentName}</span><button className="reference-task-title" type="button" onClick={()=>openTask(item.id)}>{item.title}</button>
+        {subjectLabel&&<span className="pill subject-pill">{subjectLabel}</span>}
+        <div className="reference-task-meta">{item.status==='graded'?<Check size={16}/>:<CalendarDays size={16}/>}<small>{item.status==='graded'?'Проверено':`До ${formatDate(item.dueAt,auth.organization.timezone)}`}</small>
+          {item.score!==null?<StatusPill tone="green">{item.score}/{item.maxScore}</StatusPill>:item.status!=='assigned'&&<StatusPill tone={status.tone}>{status.label}</StatusPill>}
+        </div>
+      </div>
+      <button type="button" className="icon-button task-actions-trigger" aria-label={`Открыть: ${item.title}`} onClick={()=>openTask(item.id)}><Ellipsis size={19}/></button>
+    </article>;
   }
 
-  return (
-    <div className="feature-page">
+  return (<div className="feature-page faithful-homework">
       {toast && <Toast message={toast.message} tone={toast.tone} onClose={() => setToast(null)} />}
-      <PageHeader
-        eyebrow="Learn · Работа с заданиями"
-        title="Домашние задания"
-        description="Назначайте задания, отмечайте полученные работы и оставляйте оценку с обратной связью."
-        action={<div className="feature-mascot-action"><Mascot/><Button icon={<Plus size={17} />} onClick={openCreate}>Назначить задание</Button></div>}
-      />
-
-      <div className="homework-summary-grid">
-        <div className="homework-summary-card"><span className="homework-summary-icon summary-blue"><BookOpenCheck size={18} /></span><span><strong>{items.length}</strong><small>всего заданий</small></span></div>
-        <div className="homework-summary-card"><span className="homework-summary-icon summary-amber"><MessageSquareText size={18} /></span><span><strong>{reviewCount}</strong><small>на проверке</small></span></div>
-        <div className="homework-summary-card"><span className="homework-summary-icon summary-red"><Clock3 size={18} /></span><span><strong>{overdueCount}</strong><small>просрочено</small></span></div>
-        <div className="homework-summary-hint"><CircleAlert size={15} /><span>Сейчас отметку о сдаче вручную вносит преподаватель. Кабинет ученика и прикрепление ответа — следующий срез.</span></div>
+      <header className="reference-feature-header"><div><h1>Домашние задания</h1><p>Назначайте задания, отслеживайте выполнение и проверяйте результаты</p></div><div className="task-hero"><Mascot/><span>На проверке: <strong>{reviewCount}</strong></span></div></header>
+      <div className="homework-layout-controls">
+        <div className="segmented" aria-label="Вид заданий">{([['board','Доска',Layers],['list','Список',List],['calendar','Календарь',CalendarDays]] as const).map(([id,label,Icon])=><button type="button" key={id} aria-pressed={view===id} onClick={()=>setView(id)}><Icon size={16}/>{label}</button>)}</div>
+        <select className="reference-select" aria-label="Предмет" value={subject} onChange={e=>setSubject(e.target.value)}><option value="">Все предметы</option>{[...new Set(students.map(s=>s.subject))].map(s=><option key={s}>{s}</option>)}</select>
+        <select className="reference-select" aria-label="Ученик" value={studentIdFilter} onChange={e=>setStudentIdFilter(e.target.value)}><option value="">Все ученики</option>{[...new Map(items.map(i=>[i.studentId,i.studentName]))].map(([id,name])=><option value={id} key={id}>{name}</option>)}</select>
+        <select className="reference-select" aria-label="Статус задания" value={filter} onChange={e=>setFilter(e.target.value as Filter)}><option value="all">Все статусы</option>{Object.entries(homeworkStatus).map(([value,info])=><option key={value} value={value}>{info.label}</option>)}</select>
+        <Button className="task-create-button" icon={<Plus size={17}/>} onClick={openCreate}>Создать задание</Button>
       </div>
-
-      <div className="homework-layout-controls"><div className="segmented" aria-label="Вид заданий">{([['board','Доска'],['list','Список'],['calendar','По срокам']] as const).map(([id,label])=><button type="button" key={id} aria-pressed={view===id} onClick={()=>setView(id)}>{label}</button>)}</div>
-      <div className="homework-filter-row" role="tablist" aria-label="Фильтр заданий">
-        {([
-          ['all', 'Все задания'],
-          ['in_review', 'На проверке'],
-          ['assigned', 'Назначены'],
-          ['graded', 'Проверены'],
-          ['overdue', 'Просрочены'],
-        ] as const).map(([value, label]) => <button key={value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>{label}{value === 'in_review' && reviewCount > 0 && <span>{reviewCount}</span>}</button>)}
-      </div>
-
-      </div>
-
       {homeworkQuery.isPending ? <div className="panel-loading"><InlineLoading label="Загружаем задания…" /></div> : homeworkQuery.error ? (
         <div className="page-error"><CircleAlert size={18} /><div><strong>Не удалось загрузить задания</strong><span>{errorMessage(homeworkQuery.error)}</span></div><button onClick={() => void homeworkQuery.refetch()}>Повторить</button></div>
       ) : filtered.length === 0 ? (
         <section className="panel homework-empty"><EmptyState icon={<FileCheck2 size={21} />} title={filter === 'all' ? 'Заданий пока нет' : 'В этой категории пусто'} description={filter === 'all' ? 'Назначьте первое задание ученику и зафиксируйте срок.' : 'Измените фильтр или создайте задание.'} action={filter === 'all' ? <Button onClick={openCreate} icon={<Plus size={16} />}>Назначить задание</Button> : undefined} /></section>
       ) : (
-        view==='board' ? <div className="task-board">{[
-          ['assigned','Назначено',filtered.filter(x=>['assigned','overdue','revision'].includes(x.status))],
-          ['review','На проверке',filtered.filter(x=>x.status==='in_review')],
-          ['done','Выполнено',filtered.filter(x=>x.status==='graded')],
-        ].map(([id,title,value])=>{const cards=value as HomeworkItem[];return <section className={`task-column task-${id}`} key={String(id)}><h2>{String(title)} <span>{cards.length}</span></h2>{cards.length?cards.map(renderTask):<p>Нет заданий</p>}</section>;})}</div> :
-        <div className={view==='calendar'?'homework-date-list':'homework-grid'}>{view==='calendar'?[...new Set(filtered.map(x=>formatDate(x.dueAt,auth.organization.timezone)))].map(day=><section key={day}><h2>{day}</h2>{filtered.filter(x=>formatDate(x.dueAt,auth.organization.timezone)===day).map(renderTask)}</section>):filtered.map(renderTask)}</div>
+        view==='board' ? <div className="task-board">{([
+          ['assigned','Назначено',filtered.filter(x=>x.status!=='graded'),Layers],
+          ['done','Выполнено',filtered.filter(x=>x.status==='graded'),CircleCheck],
+        ] as const).map(([id,title,cards,Icon])=><section className={`task-column task-${id}`} key={id}><h2><Icon size={23}/>{title} <span>{cards.length}</span></h2>{cards.length?cards.map(renderTask):<p>Нет заданий</p>}</section>)}</div> :
+        <div className={view==='calendar'?'homework-date-list':'homework-grid'}>{view==='calendar'?[...new Set([...filtered].sort((a,b)=>a.dueAt.localeCompare(b.dueAt)).map(x=>formatDate(x.dueAt,auth.organization.timezone)))].map(day=><section key={day}><h2>{day}</h2>{filtered.filter(x=>formatDate(x.dueAt,auth.organization.timezone)===day).map(renderTask)}</section>):filtered.map(renderTask)}</div>
 
       )}
+
+      <Modal open={!!task && !selectedHomework} onClose={closeTask} title={task?.title??'Задание'} description={task?.studentName}>
+        {task&&<div className="modal-form"><StatusPill tone={homeworkStatus[task.status].tone}>{homeworkStatus[task.status].label}</StatusPill><p>{task.description||'Инструкция не добавлена.'}</p><p>Срок: {formatDate(task.dueAt,auth.organization.timezone)} · максимум {task.maxScore} баллов</p>{task.score!==null&&<p>Оценка: {task.score}/{task.maxScore}</p>}{task.feedback&&<p>{task.feedback}</p>}
+          <div className="modal-actions"><Button variant="secondary" onClick={closeTask}>Закрыть</Button>{task.status==='in_review'&&<Button onClick={()=>{setSelectedHomework(task);setReviewError(null);}}>Проверить</Button>}{['assigned','overdue','revision'].includes(task.status)&&<Button disabled={isStaticPreview||submitMutation.isPending} onClick={()=>submitMutation.mutate(task.id)}>Отметить получение</Button>}</div>
+        </div>}
+      </Modal>
 
       <Modal open={createOpen} onClose={() => { setCreateOpen(false); setFormError(null); }} title="Назначить задание" description="Создайте отдельное назначение для ученика. История старых работ не перезаписывается.">
         {studentsQuery.isPending ? <div className="modal-loading"><InlineLoading label="Загружаем учеников…" /></div> : students.length === 0 ? (

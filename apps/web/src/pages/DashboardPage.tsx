@@ -1,227 +1,80 @@
-import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import {
-  ArrowDownRight,
-  ArrowUpRight,
-  BookOpenCheck,
-  CalendarClock,
-  CalendarPlus,
-  CheckSquare,
-  ChevronRight,
-  CircleAlert,
-  Clock3,
-  GraduationCap,
-  Plus,
-  UserRoundPlus,
-  Wallet,
-} from 'lucide-react';
+import { ArrowRight, BookOpenCheck, CalendarDays, Check, CheckSquare, CircleAlert, CreditCard, GraduationCap, Play, Plus, TrendingUp, UsersRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import type { DashboardSummary, HomeworkItem, Lesson } from '../../../../packages/contracts/src/index';
+import { api, errorMessage, isStaticPreview } from '../api';
 import { Mascot } from '../components/Mascot';
-import type { DashboardSummary } from '../../../../packages/contracts/src/index';
-import { api, errorMessage } from '../api';
-import { EmptyState, InlineLoading, PageHeader, StatusPill } from '../components/ui';
-import { formatDate, formatMoney, formatTime, greeting, initials } from '../format';
-import { CreateLink, ViewAll, type AuthPayload } from './shared';
+import { DemoPortrait, ReferenceHeading, ReferenceIncome } from '../components/ReferenceParts';
+import { InlineLoading, StatusPill } from '../components/ui';
+import { formatDate, formatMoney, formatTime, initials } from '../format';
+import type { AuthPayload } from './shared';
 
-function OverviewTop({data, auth, mode}: {data: DashboardSummary; auth: AuthPayload; mode: "lesson" | "week"}) {
-  const zone = auth.organization.timezone;
-  const dateKey = (value: Date | string) => new Intl.DateTimeFormat('en-CA', {timeZone: zone, dateStyle: 'short'}).format(new Date(value));
-  const dayPart = (value: Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('ru-RU', {timeZone: zone, ...options}).format(value);
-  const today = new Date();
-  const days = Array.from({length: 7}, (_, i) => new Date(today.getTime() + (i - 2) * 86400000));
-  const next = data.upcomingLessons[0];
-  const [day, setDay] = useState(() => data.upcomingLessons.some(lesson => dateKey(lesson.startAt) === dateKey(today)) || !next ? dateKey(today) : dateKey(next.startAt));
-  const lessons = data.upcomingLessons.filter(lesson => dateKey(lesson.startAt) === day);
-  return mode === "lesson" ? (
-    <section className="next-lesson">
-      <h2>Ближайшее занятие</h2>
-      <div className="next-lesson-card">
-        {next ? <>
-          <span className="next-student"><span>{initials(next.studentName)}</span>{next.studentName}</span>
-          <h3>{next.title}</h3>
-          <p>{formatDate(next.startAt, zone)} · {formatTime(next.startAt, zone)}–{formatTime(next.endAt, zone)}</p>
-          <Link className="button button-primary" to={`/calendar?lesson=${encodeURIComponent(next.id)}`}>Открыть занятие</Link>
-        </> : <><h3>Нет запланированных уроков</h3><p>Новый урок появится здесь.</p><CreateLink to="/calendar">Запланировать урок</CreateLink></>}
-      </div>
-      <Mascot className="lesson-mascots" />
-    </section>
-  ) : (
-    <section className="panel week-panel">
-      <div className="panel-heading"><h2>Расписание</h2><Link className="icon-button" to="/calendar" aria-label="Открыть расписание"><ChevronRight size={21}/></Link></div>
-      <p className="week-month">{dayPart(days.find(date => dateKey(date) === day) ?? today, {month:'long', year:'numeric'})}</p>
-      <div className="week-strip" aria-label="Даты недели">
-        {days.map(date => <button key={dateKey(date)} type="button" aria-pressed={day === dateKey(date)} aria-label={dayPart(date, {weekday:'long', day:'numeric', month:'long'})} onClick={() => setDay(dateKey(date))}>
-          <span>{dayPart(date, {weekday:'short'})}</span><strong>{dayPart(date, {day:'numeric'})}{data.upcomingLessons.some(lesson => dateKey(lesson.startAt) === dateKey(date)) && <i/>}</strong>
-        </button>)}
-      </div>
-      <div className="week-slots" aria-live="polite">{lessons.length ? lessons.map(lesson => <Link className="button button-secondary" to={`/calendar?lesson=${encodeURIComponent(lesson.id)}`} key={lesson.id} aria-label={lesson.title}>{formatTime(lesson.startAt, zone)}</Link>) : <span>Нет предстоящих занятий</span>}</div>
-    </section>
-  );
-}
-
-function MetricCard({
-  label,
-  value,
-  icon,
-  color,
-  helper,
-  trend,
-}: {
-  label: string;
-  value: string;
-  icon: React.ReactNode;
-  color: string;
-  helper: string;
-  trend?: 'up' | 'down';
-}) {
-  return (
-    <article className="metric-card">
-      <div className="metric-top"><span>{label}</span><span className={`metric-icon metric-${color}`}>{icon}</span></div>
-      <div className="metric-value">{value}</div>
-      <div className="metric-helper">{trend && <span className={`metric-trend trend-${trend}`}>{trend === 'up' ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}</span>}{helper}</div>
-    </article>
-  );
-}
-
-export default function DashboardPage({ auth }: { auth: AuthPayload }) {
-  const query = useQuery<DashboardSummary>({ queryKey: ['dashboard'], queryFn: () => api<DashboardSummary>('/dashboard/summary') });
-  const firstName = auth.user.fullName.split(/\s+/)[0];
-
-  if (query.isPending) return <div className="dashboard-skeleton"><InlineLoading /></div>;
-  if (query.error || !query.data) return <div className="page-error"><CircleAlert size={18} /><div><strong>Не удалось загрузить обзор</strong><span>{errorMessage(query.error)}</span></div><button onClick={() => void query.refetch()}>Повторить</button></div>;
-  const data = query.data;
-  const maxIncome = Math.max(...data.monthlyIncome.map((item) => item.amountMinor), 1);
-  const today = new Date();
-
-  return (
-    <div className="dashboard-page">
-      <PageHeader
-        eyebrow={formatDate(today, auth.organization.timezone, { weekday: 'long', day: 'numeric', month: 'long' })}
-        title="Обзор"
-        description={`${greeting()}, ${firstName}! Вот ваш рабочий день.`}
-        action={<CreateLink to="/students">Добавить ученика</CreateLink>}
-      />
-
-
-      <div className="reference-hero">
-        <OverviewTop data={data} auth={auth} mode="lesson" />
-      <section className="metric-grid" aria-label="Ключевые показатели">
-        <MetricCard label="Активные ученики" value={String(data.activeStudents)} icon={<GraduationCap size={19} />} color="blue" helper="в вашей базе сейчас" />
-        <MetricCard label="Уроки сегодня" value={String(data.lessonsToday)} icon={<CalendarClock size={18} />} color="violet" helper="по расписанию кабинета" />
-        <MetricCard label="Получено в этом месяце" value={formatMoney(data.monthIncomeMinor, auth.organization.currency)} icon={<Wallet size={18} />} color="green" helper="по записям об оплате" trend="up" />
-        <MetricCard label="Задания на проверку" value={String(data.homeworkToReview)} icon={<CheckSquare size={18} />} color="amber" helper="ждут вашего внимания" />
+export default function DashboardPage({auth}: {auth:AuthPayload}) {
+  const q=useQuery({queryKey:['dashboard'],queryFn:()=>api<DashboardSummary>('/dashboard/summary')});
+  const l=useQuery({queryKey:['lessons'],queryFn:()=>api<{items:Lesson[]}>('/lessons?limit=100')});
+  const h=useQuery({queryKey:['homework','overview-short'],queryFn:()=>api<{items:HomeworkItem[]}>('/homework?limit=20')});
+  if(q.isPending)return <div className="dashboard-skeleton"><InlineLoading/></div>;
+  if(!q.data)return <div className="page-error"><CircleAlert size={18}/><div><strong>Не удалось загрузить обзор</strong><span>{errorMessage(q.error)}</span></div><button onClick={()=>void q.refetch()}>Повторить</button></div>;
+  const data=q.data;
+  const zone=auth.organization.timezone;
+  const today=new Date();
+  const todayKey=formatDate(today,zone,{year:'numeric'});
+  const monthKey=formatDate(today,zone,{month:'long',year:'numeric',day:undefined});
+  const all=l.data?.items??[];
+  const monthCount=l.data&&all.length<100?all.filter(x=>formatDate(x.startAt,zone,{month:'long',year:'numeric',day:undefined})===monthKey&&x.status!=='cancelled').length:null;
+  const latest=data.upcomingLessons[0];
+  const listToday=(l.data?all:data.upcomingLessons).filter(x=>formatDate(x.startAt,zone,{year:'numeric'})===todayKey&&x.status!=='cancelled').sort((a,b)=>a.startAt.localeCompare(b.startAt)).slice(0,3);
+  const list=listToday.length?listToday:data.upcomingLessons.slice(0,3);
+  const tasks=[...data.homeworkToCheck,...(h.data?.items??[]).filter(x=>x.status==='graded'&&!data.homeworkToCheck.some(d=>d.id===x.id))].slice(0,3);
+  const user=auth.user.fullName.split(/\s+/)[0];
+  const allTasks=h.data?.items??[];
+  return <div className="dashboard-page faithful-dashboard">
+    <div className="dashboard-greeting"><h1>Привет, {user}! <span aria-hidden="true">👋</span></h1><p>Удачных занятий и продуктивной недели!</p></div>
+    <div className="faithful-dashboard-grid">
+      <section className="next-lesson faithful-next">
+        <h2>Ближайшее занятие</h2>
+        {latest?<div className="next-lesson-card">
+          <h3>{latest.studentName}</h3>
+          <p className="faithful-lesson-topic">{latest.title}</p>
+          <p className="faithful-lesson-when"><CalendarDays size={15}/><span>{formatDate(latest.startAt,zone)===formatDate(today,zone)?'Сегодня':formatDate(latest.startAt,zone)}, {formatTime(latest.startAt,zone)}–{formatTime(latest.endAt,zone)}</span></p>
+          <Link className="button button-primary" to={`/calendar?lesson=${encodeURIComponent(latest.id)}`}><Play size={13} fill="currentColor"/> Открыть занятие</Link>
+        </div>:<div className="next-lesson-card"><h3>Нет занятий</h3><p>Запланируйте первое занятие.</p><Link className="button button-primary" to="/calendar?new=1">Добавить занятие</Link></div>}
+        <Mascot className="lesson-mascots"/>
       </section>
-
+      <div className="faithful-metrics" aria-label="Ключевые показатели">
+        <Link to="/students" className="faithful-metric pastel-mint"><span><UsersRound size={24}/> Активные ученики</span><b>{data.activeStudents}</b></Link>
+        <Link to="/calendar" className="faithful-metric pastel-yellow"><span><CalendarDays size={24}/> Занятий в этом месяце</span><b>{monthCount??'—'}</b></Link>
+        <Link to="/homework" className="faithful-metric pastel-peach"><span><CheckSquare size={23}/> Задания на проверку</span><b>{data.homeworkToReview}</b></Link>
+        <Link to="/finance" className="faithful-metric pastel-blue"><span><CreditCard size={23}/> Доход за месяц</span><b>{formatMoney(data.monthIncomeMinor,auth.organization.currency)}</b></Link>
       </div>
-      <div className="dashboard-columns">
-        <OverviewTop data={data} auth={auth} mode="week" />
-
-        <section className="panel check-panel">
-          <div className="panel-heading">
-            <div><span className="panel-eyebrow">Учебный процесс</span><h2>Задания на проверку</h2></div>
-            <ViewAll to="/homework" />
-          </div>
-          {data.homeworkToCheck.length === 0 ? (
-            <EmptyState icon={<CheckSquare size={20} />} title="Всё проверено" description="Здесь появятся полученные от учеников задания." />
-          ) : (
-            <div className="review-list">
-              {data.homeworkToCheck.map((homework) => (
-                <Link to="/homework" className="review-row" key={homework.id}>
-                  <span className="review-avatar">{initials(homework.studentName)}</span>
-                  <span className="review-info"><strong>{homework.title}</strong><small>{homework.studentName} · до {formatDate(homework.dueAt, auth.organization.timezone)}</small></span>
-                  <StatusPill tone="amber">Проверить</StatusPill>
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
-
-      <div className="dashboard-columns dashboard-columns-lower">
-        <section className="panel chart-panel">
-          <div className="panel-heading">
-            <div><span className="panel-eyebrow">Финансовый обзор</span><h2>Заработок</h2></div>
-            <Link className="panel-period-link" to="/finance">Финансы <ChevronRight size={15} /></Link>
-          </div>
-          <div className="chart-total-row"><strong>{formatMoney(data.monthIncomeMinor, auth.organization.currency)}</strong><span>за текущий месяц</span></div>
-          <div className="bar-chart" role="img" aria-label="Поступления за последние шесть месяцев">
-            {data.monthlyIncome.map((item, index) => (
-              <div className="bar-chart-column" key={`${item.month}-${index}`}>
-                <div className="bar-chart-track">
-                  <div className={`bar-chart-fill ${index === data.monthlyIncome.length - 1 ? 'bar-current' : ''}`} style={{ height: `${Math.max(item.amountMinor > 0 ? 8 : 3, item.amountMinor / maxIncome * 100)}%` }} title={`${item.month}: ${formatMoney(item.amountMinor, auth.organization.currency)}`} />
-                </div>
-                <span>{item.month}</span>
-              </div>
-            ))}
-          </div>
-          <div className="chart-footnote"><span className="chart-legend-dot" /> Учтённые оплаты, не прогноз</div>
-        </section>
-
-        <section className="panel balance-panel">
-          <div className="panel-heading">
-            <div><span className="panel-eyebrow">Контроль оплат</span><h2>Баланс кабинета</h2></div>
-            <div className="balance-icon"><Wallet size={18} /></div>
-          </div>
-          <div className="balance-amount">{formatMoney(Math.max(0, data.outstandingMinor), auth.organization.currency)}</div>
-          <p className="balance-subtitle">Открытые начисления за проведённые уроки</p>
-          <div className="balance-credit-row"><span>Авансы учеников</span><strong>{formatMoney(data.creditBalanceMinor, auth.organization.currency)}</strong></div>
-          <div className="balance-divider" />
-          <Link to="/finance" className="balance-link">Открыть финансовый журнал <ChevronRight size={15} /></Link>
-          <div className="balance-note"><CircleAlert size={14} /> Долг и авансы считаются отдельно по каждому ученику; платежи не взаимозачитываются между людьми.</div>
-        </section>
-      </div>
-
-        <section className="panel list-panel">
-          <div className="panel-heading">
-            <div><span className="panel-eyebrow">Не пропустите</span><h2>Ближайшие уроки</h2></div>
-            <ViewAll to="/calendar" />
-          </div>
-          {data.upcomingLessons.length === 0 ? (
-            <EmptyState icon={<CalendarClock size={20} />} title="В расписании пока пусто" description="Добавьте урок — он появится в обзоре." action={<CreateLink to="/calendar">Запланировать урок</CreateLink>} />
-          ) : (
-            <div className="upcoming-list">
-              {data.upcomingLessons.map((lesson) => (
-                <Link to="/calendar" className="upcoming-row" key={lesson.id}>
-                  <div className="lesson-date-block"><strong>{formatTime(lesson.startAt, auth.organization.timezone)}</strong><span>{formatDate(lesson.startAt, auth.organization.timezone, { weekday: 'short' })}</span></div>
-                  <span className="lesson-dot" />
-                  <div className="upcoming-info"><strong>{lesson.title}</strong><span>{lesson.studentName}</span></div>
-                  <div className="upcoming-meta"><span>{formatMoney(lesson.priceMinor, auth.organization.currency)}</span><ChevronRight size={16} /></div>
-                </Link>
-              ))}
-            </div>
-          )}
-        </section>
-
-      <section className="panel quick-actions-panel">
-        <div className="quick-actions-heading"><div><span className="panel-eyebrow">Быстрый старт</span><h2>Что сделаем дальше?</h2></div><span className="quick-action-mark"><Plus size={19} /></span></div>
-        <div className="quick-actions-grid">
-          <Link to="/students?new=1" className="quick-action-card"><span className="quick-action-icon quick-blue"><UserRoundPlus size={18} /></span><span><strong>Новый ученик</strong><small>Создайте карточку и задайте стоимость</small></span><ChevronRight size={16} /></Link>
-          <Link to="/calendar?new=1" className="quick-action-card"><span className="quick-action-icon quick-violet"><CalendarPlus size={18} /></span><span><strong>Запланировать урок</strong><small>Проверим занятость времени</small></span><ChevronRight size={16} /></Link>
-          <Link to="/homework?new=1" className="quick-action-card"><span className="quick-action-icon quick-amber"><BookOpenCheck size={18} /></span><span><strong>Назначить задание</strong><small>Добавьте срок и критерии проверки</small></span><ChevronRight size={16} /></Link>
-          <Link to="/finance?new=1" className="quick-action-card"><span className="quick-action-icon quick-green"><Wallet size={18} /></span><span><strong>Записать оплату</strong><small>Учёт вручную, без эквайринга</small></span><ChevronRight size={16} /></Link>
-        </div>
+      <section className="panel faithful-today">
+        <ReferenceHeading icon={<CalendarDays size={20}/>} title={listToday.length?'Расписание на сегодня':'Ближайшие занятия'} action="Все занятия" to="/calendar"/>
+        {list.length?<div className="faithful-timeline">{list.map((x,i)=><Link key={x.id} to={`/calendar?lesson=${x.id}`}><span>{formatTime(x.startAt,zone)}–{formatTime(x.endAt,zone)}</span><strong className={i%2?'pastel-mint':'pastel-blue'} title={x.title}>{x.studentName}{x.status==='completed'&&<Check size={14}/>}</strong></Link>)}</div>:<p className="muted-text">Пока нет занятий.</p>}
+        <Link className="button button-secondary button-sm" to="/calendar?new=1"><Plus size={15}/> Добавить занятие</Link>
       </section>
-
-      <section className="panel recent-panel">
-        <div className="panel-heading">
-          <div><span className="panel-eyebrow">Ваша база</span><h2>Недавно добавлены</h2></div>
-          <ViewAll to="/students" />
-        </div>
-        {data.recentStudents.length === 0 ? (
-          <EmptyState icon={<GraduationCap size={20} />} title="Добавьте первого ученика" description="Карточка ученика объединяет расписание, задания и расчёты." action={<CreateLink to="/students">Добавить ученика</CreateLink>} />
-        ) : (
-          <div className="recent-students-grid">
-            {data.recentStudents.slice(0, 4).map((student, index) => (
-              <Link to="/students" className="student-mini-card" key={student.id}>
-                <span className={`student-mini-avatar avatar-color-${index % 4}`}>{initials(student.fullName)}</span>
-                <span className="student-mini-info"><strong>{student.fullName}</strong><small>{student.subject} · {student.level || 'уровень не указан'}</small></span>
-                <span className={`student-mini-status student-status-${student.status}`}>{student.status === 'active' ? 'Активный' : student.status === 'trial' ? 'Пробный' : student.status === 'new' ? 'Новый' : student.status === 'paused' ? 'Пауза' : student.status}</span>
-              </Link>
-            ))}
-          </div>
-        )}
+      <section className="panel faithful-dashboard-tasks">
+        <ReferenceHeading icon={<GraduationCap size={22}/>} title="Задания" action="Все задания" to="/homework"/>
+        {tasks.length?tasks.map(x=><Link className="dashboard-task-line" key={x.id} to={`/homework?task=${x.id}`}>
+          <span aria-hidden="true" className={x.status==='graded'?'task-tick is-done':'task-tick'}>{x.status==='graded'&&<Check size={14}/>}</span>
+          <span><strong>{x.title}</strong><small>{x.studentName} · {formatDate(x.dueAt,zone)}</small></span>
+          <StatusPill tone={x.status==='graded'?'green':'red'}>{x.status==='graded'?'Выполнено':'Проверить'}</StatusPill>
+        </Link>):<p className="muted-text">Задания пока не назначены.</p>}
       </section>
-      <div className="data-honesty-note"><Clock3 size={14} /><span>Показатели рассчитаны из данных кабинета. Для нового аккаунта отчёты начнут заполняться после добавления учеников, уроков и оплат.</span></div>
+      <section className="panel faithful-progress">
+        <ReferenceHeading icon={<TrendingUp size={20}/>} title="Прогресс учеников" action="Аналитика" to="/analytics"/>
+        {[...data.recentStudents].sort((a,b)=>allTasks.filter(t=>t.studentId===b.id&&t.status==='graded').length-allTasks.filter(t=>t.studentId===a.id&&t.status==='graded').length).slice(0,3).map((s,i)=>{
+          const marked=allTasks.filter(x=>x.studentId===s.id&&x.status==='graded'&&x.score!==null);
+          const max=marked.reduce((n,x)=>n+x.maxScore,0);
+          const score=max?Math.round(marked.reduce((n,x)=>n+(x.score??0),0)/max*100):null;
+          return <Link className="progress-student-line" to={`/students/${s.id}?tab=progress`} key={s.id}>
+            {isStaticPreview?<DemoPortrait name={s.fullName} variant={i}/>:<span className="student-mini-avatar">{initials(s.fullName)}</span>}
+            <strong>{s.fullName.split(' ')[0]}</strong><progress max={100} value={score??0} aria-label={s.fullName}/><b>{score===null?'—':`${score}%`}</b>
+          </Link>;
+        })}
+        {!data.recentStudents.length&&<p className="muted-text">Данные появятся после добавления учеников.</p>}
+      </section>
+      <ReferenceIncome series={data.monthlyIncome} currency={auth.organization.currency} link/>
     </div>
-  );
+    <section className="dashboard-shortcuts"><Link className="button button-secondary" to="/students?new=1"><UsersRound size={16}/> Добавить ученика</Link><Link className="button button-secondary" to="/homework?new=1"><BookOpenCheck size={16}/> Назначить задание</Link><Link className="button button-secondary" to="/finance?new=1"><CreditCard size={16}/> Записать оплату</Link><Link className="text-link" to="/settings">Настройки кабинета <ArrowRight size={15}/></Link></section>
+  </div>;
 }

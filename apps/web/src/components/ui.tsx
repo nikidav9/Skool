@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type FormEvent, type ReactNode } from 'react';
 import { AlertCircle, CheckCircle2, X } from 'lucide-react';
 
 export function PageHeader({
@@ -67,11 +67,13 @@ export function Modal({
   size?: 'regular' | 'wide';
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
+    return () => { if (dialog.open) dialog.close(); };
   }, [open]);
 
   return (
@@ -80,11 +82,11 @@ export function Modal({
       className={`modal modal-${size}`}
       onCancel={(event) => { event.preventDefault(); onClose(); }}
       onClick={(event) => { if (event.target === dialogRef.current) onClose(); }}
-      aria-labelledby="modal-title"
+      aria-labelledby={titleId}
     >
       <div className="modal-header">
         <div>
-          <h2 id="modal-title">{title}</h2>
+          <h2 id={titleId}>{title}</h2>
           {description && <p>{description}</p>}
         </div>
         <button className="icon-button close-button" onClick={onClose} aria-label="Закрыть окно"><X size={18} /></button>

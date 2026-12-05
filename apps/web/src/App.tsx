@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { BrowserRouter, HashRouter, Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -8,6 +8,8 @@ import {
   CalendarDays,
   CheckSquare,
   CircleHelp,
+  ChevronDown,
+  Crown,
   CreditCard,
   FileText,
   LayoutDashboard,
@@ -30,7 +32,9 @@ import StudentsPage from './pages/StudentsPage';
 import CalendarPage from './pages/CalendarPage';
 import HomeworkPage from './pages/HomeworkPage';
 import StudentProfile from './pages/StudentProfile';
+import { DemoPortrait } from './components/ReferenceParts';
 import { Mascot } from './components/Mascot';
+import { PhotoStates } from './pages/PhotoStates';
 import { AnalyticsPage, EntryPreview, HelpPage, NotFoundPage, NotificationsPage, RolePreviewPage } from './pages/WorkspaceExtras';
 import FinancePage from './pages/FinancePage';
 import { ClassroomPage, MaterialsPage, ProPage, SettingsPage } from './pages/AdditionalPages';
@@ -234,6 +238,14 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
   const [createMenu, setCreateMenu] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [searchValue, setSearchValue] = useState('');
+  const searchField = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const focusSearch = (e:KeyboardEvent) => {
+      if((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='k') {e.preventDefault();searchField.current?.focus();}
+    };
+    window.addEventListener('keydown',focusSearch);
+    return ()=>window.removeEventListener('keydown',focusSearch);
+  },[]);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const activeLabel = useMemo(() => navItems.find((item) => item.to === location.pathname || item.to !== '/' && location.pathname.startsWith(item.to+'/'))?.label ?? 'Обзор', [location.pathname]);
   const today = formatDate(new Date(), auth.organization.timezone, { weekday: 'long', year: 'numeric' });
@@ -262,25 +274,21 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
           <Brand />
           <button className="icon-button sidebar-close" onClick={() => setMobileNavOpen(false)} aria-label="Закрыть меню"><X size={18} /></button>
         </div>
-        <div className="workspace-switcher">
-          <span className="workspace-avatar">{initials(auth.organization.name)}</span>
-          <span className="workspace-meta"><strong>{auth.organization.name}</strong><small>{auth.organization.type === 'private_tutor' ? 'Личный кабинет' : 'Учебный центр'}</small></span>
-        </div>
-        <div className="sidebar-label">Рабочее пространство</div>
+        <Link className="workspace-switcher" to="/settings" onClick={()=>setMobileNavOpen(false)}>
+          {isStaticPreview?<DemoPortrait name={auth.user.fullName}/>:<span className="workspace-avatar">{initialsText}</span>}
+          <span className="workspace-meta"><strong>{auth.user.fullName}</strong><small>Преподаватель</small></span><ChevronDown size={14}/>
+        </Link>
         <nav className="main-nav" aria-label="Основная навигация">
-          {navItems.map(({ to, label, icon: Icon, end }) => (
+          {navItems.filter(item=>!['/pro','/settings'].includes(item.to)).map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => `nav-link ${isActive ? 'nav-link-active' : ''}`} onClick={() => setMobileNavOpen(false)}>
               <Icon size={18} strokeWidth={1.8} /><span>{label}</span>
             </NavLink>
           ))}
+          <NavLink to="/pro" className="reference-pro-link" onClick={()=>setMobileNavOpen(false)}><span className="pro-crown"><Crown size={20} fill="currentColor"/></span><span><strong>Перейти на Pro</strong><small>Больше возможностей</small></span><ChevronDown size={14}/></NavLink>
+          <NavLink to="/settings" className={({isActive})=>`nav-link ${isActive?'nav-link-active':''}`} onClick={()=>setMobileNavOpen(false)}><Settings2 size={18}/><span>Настройки</span></NavLink>
         </nav>
         <div className="sidebar-bottom">
-
-          <div className="profile-row">
-            <span className="profile-avatar">{initialsText}</span>
-            <span className="profile-meta"><strong>{auth.user.fullName}</strong><small>{auth.organization.role === 'owner' ? 'Владелец' : 'Преподаватель'}</small></span>
-            {!isStaticPreview && <button className="icon-button logout-icon" onClick={() => void logout()} title="Выйти" aria-label="Выйти из аккаунта"><LogOut size={16} /></button>}
-          </div>
+          {!isStaticPreview&&<button className="icon-button logout-icon" onClick={() => void logout()} aria-label="Выйти из аккаунта"><LogOut size={16}/></button>}
         </div>
       </aside>
       {mobileNavOpen && <button className="sidebar-scrim" onClick={() => setMobileNavOpen(false)} aria-label="Закрыть меню" />}
@@ -292,19 +300,15 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
           </div>
           <form className="global-search" onSubmit={submitSearch} role="search">
             <Search size={17} />
-            <input value={searchValue} onChange={(event) => setSearchValue(event.target.value)} placeholder="Найти ученика…" aria-label="Поиск учеников" />
-
+            <input ref={searchField} value={searchValue} onChange={(event) => setSearchValue(event.target.value)} placeholder="Найти ученика…" aria-label="Поиск учеников" /><kbd>Ctrl K</kbd>
           </form>
           <div className="topbar-actions">
+            {isStaticPreview&&<span className="small-preview-tag" title="Синтетические данные. Действия не сохраняются.">Демо</span>}
             <Link className="icon-button notification-button" to="/notifications" aria-label="Уведомления"><Bell size={19}/></Link>
             <div className="top-create"><button className="button button-primary" type="button" onClick={()=>setCreateMenu(v=>!v)} aria-expanded={createMenu}><Plus size={17}/><span>Создать</span></button>{createMenu&&<div className="create-popover" aria-label="Что создать"><Link to="/students?new=1" onClick={()=>setCreateMenu(false)}>Ученика</Link><Link to="/calendar?new=1" onClick={()=>setCreateMenu(false)}>Занятие</Link><Link to="/homework?new=1" onClick={()=>setCreateMenu(false)}>Задание</Link><Link to="/finance?new=1" onClick={()=>setCreateMenu(false)}>Запись об оплате</Link></div>}</div>
-            <span className="topbar-avatar" title={auth.user.fullName}>{initialsText}</span>
+            <Link className="avatar-settings" to="/settings" aria-label="Профиль и настройки"><span className="topbar-avatar" title={auth.user.fullName}>{initialsText}</span><ChevronDown size={13}/></Link>
           </div>
         </header>
-        {isStaticPreview && <div className="static-preview-banner" role="note">
-          <strong>Публичный предпросмотр</strong>
-          <span>Здесь только синтетические данные. Сервер не подключён; изменения, оплаты и учётные записи отключены.</span>
-        </div>}
         <main className="page-content">
           {logoutError && <div className="page-alert" role="alert">{logoutError}</div>}
           <Routes>
@@ -326,6 +330,8 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
             {isStaticPreview&&<Route path="/preview/login" element={<EntryPreview mode="login"/>} />}
             {isStaticPreview&&<Route path="/preview/register" element={<EntryPreview mode="register"/>} />}
             {isStaticPreview&&<Route path="/preview/recovery" element={<EntryPreview mode="recovery"/>} />}
+            {isStaticPreview&&<Route path="/preview/states" element={<PhotoStates />} />}
+            {isStaticPreview&&<Route path="/preview/states/:state" element={<PhotoStates />} />}
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </main>

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, BookOpen, CalendarDays, CheckCircle2, ChevronRight, GraduationCap, Pencil, Wallet } from 'lucide-react';
+import { ArrowLeft, BarChart3, BookOpen, CalendarDays, CheckCircle2, ChevronRight, FileText, GraduationCap, Pencil, Star, UserRound } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { FinanceSummary, HomeworkItem, Lesson, Student } from '../../../../packages/contracts/src/index';
 import { api, isStaticPreview, errorMessage } from '../api';
 import { Button, FormError, InlineLoading, Modal, StatusPill } from '../components/ui';
+import { DemoPortrait } from '../components/ReferenceParts';
 import { Mascot } from '../components/Mascot';
 import { formatDate, formatMoney, formatTime, initials } from '../format';
 import type { AuthPayload } from './shared';
@@ -14,6 +15,8 @@ const tabs = [['overview','Обзор'],['lessons','Занятия'],['history',
 export default function StudentProfile({id,auth}: {id:string;auth:AuthPayload}) {
   const [params,setParams]=useSearchParams();
   const [edit,setEdit]=useState(false);
+  const [historySearch,setHistorySearch]=useState('');
+  const [historyStatus,setHistoryStatus]=useState('all');
   const tab=tabs.find(([key])=>key===params.get('tab'))?.[0]??'overview';
   const qc=useQueryClient();
   const student=useQuery({queryKey:['student',id], queryFn:()=>api<Student & {privateNotes:string}>(`/students/${encodeURIComponent(id)}`)});
@@ -29,30 +32,44 @@ export default function StudentProfile({id,auth}: {id:string;auth:AuthPayload}) 
   const all=(lessons.data?.items??[]).filter(x=>x.studentId===p.id).sort((a,b)=>a.startAt.localeCompare(b.startAt));
   const next=all.filter(x=>!['completed','cancelled'].includes(x.status)&&Date.parse(x.endAt)>Date.now());
   const past=all.filter(x=>!next.includes(x)).reverse();
+  const history= past.filter(x=>x.title.toLocaleLowerCase('ru').includes(historySearch.trim().toLocaleLowerCase('ru'))&&(historyStatus==='all'||historyStatus===x.status));
   const tasks=(homework.data?.items??[]).filter(x=>x.studentId===p.id);
   const marked=tasks.filter(x=>x.status==='graded'&&x.score!==null).sort((a,b)=>a.dueAt.localeCompare(b.dueAt));
   const points=marked.map((x,i)=>({x:22+i*376/Math.max(1,marked.length-1),y:118-(x.score??0)*102/Math.max(1,x.maxScore)}));
   const percent=marked.length?Math.round(marked.reduce((n,x)=>n+(x.score??0),0)/marked.reduce((n,x)=>n+x.maxScore,0)*100):null;
   const row=(label:string,value:React.ReactNode)=><div className="profile-data-row" key={label}><span>{label}</span><strong>{value}</strong></div>;
   const setTab=(id:string)=>{const q=new URLSearchParams(params); q.set('tab',id);setParams(q);};
-  const tasksPanel=<section className="panel profile-panel"><h2>Задания</h2>{homework.isPending?<InlineLoading/>:homework.isError?<p>Не удалось загрузить задания.</p>:tasks.length?tasks.map(x=>row(x.title,x.score===null?formatDate(x.dueAt,zone):`${x.score}/${x.maxScore}`)):<p>Пока нет заданий.</p>}</section>;
-  const lessonPanel=(title:string,events:Lesson[])=><section className="panel profile-panel"><h2>{title}</h2>{lessons.isPending?<InlineLoading/>:lessons.isError?<p>Не удалось загрузить расписание.</p>:events.length?events.map(x=><Link className="profile-data-row" to={`/calendar?lesson=${x.id}`} key={x.id}><span><strong>{x.title}</strong><small>{formatDate(x.startAt,zone)} · {formatTime(x.startAt,zone)}</small></span><ChevronRight size={16}/></Link>):<p>Нет занятий в этой выборке.</p>}</section>;
-  const progressPanel=<section className="panel profile-panel"><h2>Результаты проверенных работ</h2>{percent===null?<p>График появится после первой оценки.</p>:<><strong className="progress-value">{percent}%</strong><progress value={percent} max={100} aria-label="Доля набранных баллов"/><p>Доля набранных баллов из максимально возможных.</p>{points.length>1&&<svg className="progress-graph" viewBox="0 0 420 136" role="img" aria-label="Изменение оценок по последним работам"><path d="M22 17H398M22 50H398M22 84H398M22 118H398" stroke="#dbe6f8" fill="none"/><polyline points={points.map(p=>`${p.x},${p.y}`).join(' ')} fill="none" stroke="#366fe7" strokeWidth="3"/>{points.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r="4.5" fill="#2364ec"><title>{marked[i]!.title}: {marked[i]!.score}/{marked[i]!.maxScore}</title></circle>)}</svg>}{marked.map(x=><div key={x.id} className="score-row"><span>{x.title}</span><progress value={x.score??0} max={x.maxScore} aria-label={x.title}/><b>{x.score}/{x.maxScore}</b></div>)}</>}</section>;
+  const tasksPanel=<section className="panel profile-panel"><h2><FileText size={20}/> {tab==='overview'?'Последние задания':'Задания'}</h2>{homework.isPending?<InlineLoading/>:homework.isError?<p>Не удалось загрузить задания.</p>:tasks.length?tasks.map(x=>row(x.title,x.score===null?formatDate(x.dueAt,zone):`${x.score}/${x.maxScore}`)):<p>Пока нет заданий.</p>}</section>;
+  const lessonPanel=(title:string,events:Lesson[])=><section className="panel profile-panel"><h2><CalendarDays size={20}/> {title}</h2>{lessons.isPending?<InlineLoading/>:lessons.isError?<p>Не удалось загрузить расписание.</p>:events.length?events.map(x=><Link className="profile-data-row" to={`/calendar?lesson=${x.id}`} key={x.id}><span><strong>{x.title}</strong><small>{formatDate(x.startAt,zone)} · {formatTime(x.startAt,zone)}</small></span><ChevronRight size={16}/></Link>):<p>Нет занятий в этой выборке.</p>}</section>;
+  const progressPanel=<section className="panel profile-panel reference-progress-panel"><h2><BarChart3 size={20}/> {tab==='overview'?'Динамика прогресса':'Результаты проверенных работ'}</h2>{percent===null?<p>График появится после первой оценки.</p>:<>{tab!=='overview'&&<><strong className="progress-value">{percent}%</strong><progress value={percent} max={100} aria-label="Доля набранных баллов"/><p>Доля набранных баллов из максимально возможных.</p></>}{points.length>1&&<svg className="progress-graph" viewBox="0 0 420 136" role="img" aria-label="Изменение оценок по последним работам"><defs><linearGradient id="progress-shade" x2="0" y2="1"><stop stopColor="#a692ed" stopOpacity=".4"/><stop offset="1" stopColor="#ece7f8" stopOpacity=".5"/></linearGradient></defs><path d="M22 17H398M22 50H398M22 84H398M22 118H398" stroke="#dbe6f8" fill="none"/><polygon points={`22,118 ${points.map(p=>`${p.x},${p.y}`).join(' ')} 398,118`} fill="url(#progress-shade)"/><polyline points={points.map(p=>`${p.x},${p.y}`).join(' ')} fill="none" stroke="#7e53de" strokeWidth="2"/>{points.map((p,i)=><circle key={i} cx={p.x} cy={p.y} r="4" fill="#754adf" stroke="#fff" strokeWidth="1.5"><title>{marked[i]!.title}: {marked[i]!.score}/{marked[i]!.maxScore}</title></circle>)}</svg>}{tab!=='overview'&&marked.map(x=><div key={x.id} className="score-row"><span>{x.title}</span><progress value={x.score??0} max={x.maxScore} aria-label={x.title}/><b>{x.score}/{x.maxScore}</b></div>)}</>}</section>;
   return <div className="feature-page student-profile">
-    <Link className="text-link crumb-link" to="/students"><ArrowLeft size={16}/> Ученики</Link>
-    <section className="profile-hero">
-      <span className="large-avatar">{initials(p.fullName)}</span>
-      <div><p className="module-kicker">Карточка ученика</p><h1>{p.fullName}</h1><div className="profile-badges"><StatusPill tone="blue">{p.subject}</StatusPill>{p.level&&<StatusPill tone="violet">{p.level}</StatusPill>}</div></div>
-      <Mascot/>
-      <Button variant="secondary" icon={<Pencil size={16}/>} onClick={()=>{save.reset();setEdit(true);}}>Редактировать</Button>
+    <section className="profile-hero faithful-profile-hero">
+      <Link className="icon-button profile-back" to="/students" aria-label="Вернуться к ученикам"><ArrowLeft size={20}/></Link>
+      {isStaticPreview?<DemoPortrait name={p.fullName} variant={1} className="large-avatar"/>:<span className="large-avatar">{initials(p.fullName)}</span>}
+      <div><h1>{p.fullName}</h1><p>Ученик {p.level&&` · ${p.level}`} · с {formatDate(p.createdAt,zone,{year:'numeric',month:'long'})}</p><div className="profile-badges"><StatusPill tone="amber">{p.subject}</StatusPill>{p.level&&<StatusPill tone="violet">{p.level}</StatusPill>}</div></div>
+      {tab!=='overview'&&<Mascot/>}
+      <Button className="profile-edit" variant="secondary" icon={<Pencil size={16}/>} onClick={()=>{save.reset();setEdit(true);}}>Редактировать</Button>
     </section>
     <div className="segmented profile-tabs" aria-label="Раздел карточки">{tabs.map(([value,title])=><button key={value} type="button" aria-pressed={value===tab} onClick={()=>setTab(value)}>{title}</button>)}</div>
-    {tab==='overview'&&<><div className="profile-stats">{[[GraduationCap,'Проверенные работы',String(marked.length)],[CalendarDays,'Ближайшие занятия',String(next.length)],[CheckCircle2,'Набрано баллов',percent===null?'—':`${percent}%`],[Wallet,'Баланс',money(p.balanceMinor)]].map(([Icon,title,value])=>{const Symbol=Icon as typeof CalendarDays;return <div className="panel profile-stat" key={String(title)}><Symbol size={19}/><span>{String(title)}</span><strong>{String(value)}</strong></div>;})}</div><div className="module-grid">{lessonPanel('Ближайшие занятия',next)}{progressPanel}{tasksPanel}<section className="panel profile-panel"><h2>Контакты</h2>{row('Почта',p.email||'Не указана')}{row('Телефон',p.phone||'Не указан')}</section></div></>}
+    {tab==='overview'&&<>
+      <div className="profile-stats faithful-profile-stats">
+        <div className="panel profile-stat profile-stat-primary"><GraduationCap size={23}/><div><span>Общий прогресс</span><strong>{percent===null?'—':`${percent}%`}</strong><progress value={percent??0} max={100} aria-label="Прогресс ученика"/></div></div>
+        <div className="panel profile-stat"><CalendarDays size={22}/><div><span>Занятий</span><strong>{all.length}</strong></div></div>
+        <div className="panel profile-stat"><CheckCircle2 size={22}/><div><span>Выполнено заданий</span><strong>{marked.length}</strong></div></div>
+        <div className="panel profile-stat"><Star size={22}/><div><span>Средняя оценка</span><strong>{percent===null?'—':`${+(percent/10).toFixed(1)}/10`}</strong></div></div>
+      </div>
+      <div className="faithful-profile-layout">{lessonPanel('Ближайшие занятия',next.slice(0,3))}{progressPanel}
+        <section className="panel profile-panel"><h2><UserRound size={20}/> Контакты и информация</h2>{row('Почта',p.email||'Не указана')}{row('Телефон',p.phone||'Не указан')}</section>{tasksPanel}
+      </div>
+    </>}
+
     {tab==='lessons'&&lessonPanel('Предстоящие занятия',next)}
-    {tab==='history'&&lessonPanel('История занятий',past)}
+    {tab==='history'&&<section className="panel profile-panel"><div className="reference-profile-toolbar"><div><h2><CalendarDays size={20}/> История занятий</h2><p>Прошедшие занятия с учеником</p></div><label className="table-search"><input value={historySearch} onChange={e=>setHistorySearch(e.target.value)} placeholder="Поиск по темам" aria-label="Поиск в истории занятий"/></label><select className="reference-select" aria-label="Статус занятия" value={historyStatus} onChange={e=>setHistoryStatus(e.target.value)}><option value="all">Все статусы</option><option value="completed">Проведено</option><option value="cancelled">Отменено</option></select></div>
+      {history.length?<div className="data-table-wrap"><table className="data-table"><thead><tr><th>Дата</th><th>Время</th><th>Предмет</th><th>Тема занятия</th><th>Статус</th></tr></thead><tbody>{history.map(l=><tr key={l.id}><td>{formatDate(l.startAt,zone,{weekday:'short'})}</td><td>{formatTime(l.startAt,zone)}–{formatTime(l.endAt,zone)}</td><td><span className="pill rate-pill">{p.subject}</span></td><td><Link className="text-link" to={`/calendar?lesson=${l.id}`}>{l.title}</Link></td><td><StatusPill tone={l.status==='completed'?'green':'neutral'}>{l.status==='completed'?'Проведено':l.status==='cancelled'?'Отменено':'Не завершено'}</StatusPill></td></tr>)}</tbody></table></div>:<p>В этой выборке нет занятий.</p>}
+    </section>}
     {tab==='homework'&&tasksPanel}
     {tab==='progress'&&progressPanel}
-    {tab==='notes'&&<section className="panel profile-panel"><h2>Заметки об ученике</h2><p className="profile-notes">{p.privateNotes||'Приватных заметок пока нет.'}</p><Button variant="secondary" onClick={()=>setEdit(true)}>Открыть форму редактирования</Button></section>}
+    {tab==='notes'&&<div className="faithful-profile-layout"><section className="panel profile-panel"><div className="reference-profile-toolbar"><h2><FileText size={20}/> Заметки об ученике</h2><Button size="sm" onClick={()=>setEdit(true)}>Редактировать</Button></div>{p.privateNotes?<article className="reference-note"><span className="module-icon"><BarChart3 size={20}/></span><div><strong>Наблюдения преподавателя</strong><p className="profile-notes">{p.privateNotes}</p></div></article>:<p>Приватных заметок пока нет.</p>}</section><aside className="panel profile-panel reference-notes-side"><Mascot/><h2>Заметки помогают</h2><ul><li>Отслеживать прогресс</li><li>Фиксировать сложные темы</li><li>Планировать следующие занятия</li></ul></aside></div>}
     {tab==='files'&&<section className="panel module-card"><span className="module-icon"><BookOpen size={23}/></span><h2>Файлы ученика</h2><p>Обмен файлами пока не подключён.</p><Link to="/materials" className="button button-secondary">К материалам</Link></section>}
     {tab==='finance'&&<div className="module-grid"><section className="panel profile-panel"><h2>Оплата занятий</h2>{row('Стоимость занятия',money(p.hourlyRateMinor))}{row('Баланс',money(p.balanceMinor))}<Link to="/finance" className="text-link">Открыть финансовый журнал</Link></section><section className="panel profile-panel"><h2>Последние операции</h2>{finance.isPending?<InlineLoading/>:finance.isError?<p>Не удалось загрузить операции.</p>:(finance.data?.entries??[]).filter(x=>x.studentId===id).map(x=>row(x.note||formatDate(x.createdAt,zone),money(x.amountMinor)))}{finance.data&&!finance.data.entries.some(e=>e.studentId===id)&&<p>В последних операциях записи по этому ученику не найдены.</p>}</section></div>}
     <Modal open={edit} onClose={()=>setEdit(false)} title="Редактирование ученика" description={isStaticPreview?'Это демонстрация формы: сохранение недоступно.':'Изменения сохраняются в карточке ученика.'}><form className="modal-form" onSubmit={e=>{e.preventDefault();if(!isStaticPreview)save.mutate(Object.fromEntries([...new FormData(e.currentTarget)].map(([k,v])=>[k,String(v).trim()])));}}>

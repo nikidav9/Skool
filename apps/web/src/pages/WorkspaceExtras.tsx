@@ -41,6 +41,7 @@ export function HelpPage() {
   <details><summary>Как открыть карточку ученика?</summary><p>Перейдите в «Ученики» и нажмите на имя в таблице.</p></details>
   <details><summary>Как сменить вид календаря?</summary><p>В расписании есть переключатель «День», «Неделя», «Месяц» и «Список».</p></details>
   <details><summary>Можно ли сохранять изменения в публичном демо?</summary><p>Нет. Демо показывает тестовые данные. Реальные сообщения, платежи и аккаунты не подключены.</p></details>
+  {isStaticPreview&&<Link className="button button-secondary button-sm" to="/preview/states">Все экраны и состояния</Link>}
   </section></div>;
 }
 

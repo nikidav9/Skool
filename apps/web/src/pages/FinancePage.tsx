@@ -1,9 +1,10 @@
+import { DemoPortrait, ReferenceIncome } from '../components/ReferenceParts';
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDownLeft, ArrowUpRight, CircleAlert, CreditCard, ReceiptText, Wallet } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
-import type { FinanceSummary, LedgerEntry, Student } from '../../../../packages/contracts/src/index';
-import { api, errorMessage } from '../api';
+import type { FinanceSummary, LedgerEntry, Lesson, Student } from '../../../../packages/contracts/src/index';
+import { api, errorMessage, isStaticPreview } from '../api';
 import { Button, EmptyState, FormError, InlineLoading, Modal, PageHeader, StatusPill, Toast } from '../components/ui';
 import { formatDateTime, formatMoney, formatMoneyExact } from '../format';
 import { CreateLink, type AuthPayload } from './shared';
@@ -56,6 +57,7 @@ export default function FinancePage({ auth }: { auth: AuthPayload }) {
   });
   const studentsQuery = useQuery({ queryKey: ['students', 'for-finance'], queryFn: () => api<{ items: Student[] }>('/students?limit=100') });
   const students = studentsQuery.data?.items ?? [];
+  const lessons = useQuery({queryKey:['lessons'],queryFn:()=>api<{items:Lesson[]}>('/lessons?limit=100')});
 
   const paymentMutation = useMutation({
     mutationFn: (body: Record<string, unknown>) => api<{ entry: LedgerEntry; idempotentReplay: boolean }>('/finance/payments', { method: 'POST', body }),
@@ -93,21 +95,30 @@ export default function FinancePage({ auth }: { auth: AuthPayload }) {
   const data = financeQuery.data?.pages[0];
   const entries = financeQuery.data?.pages.flatMap((page) => page.entries) ?? [];
   const visibleStudents = students.filter(student => student.fullName.toLocaleLowerCase('ru').includes(studentSearch.trim().toLocaleLowerCase('ru')) && (balanceFilter === 'all' || (balanceFilter === 'debt' ? student.balanceMinor > 0 : student.balanceMinor <= 0)));
-  const maxIncome = Math.max(...(data?.monthlyIncome.map((item) => item.amountMinor) ?? [1]), 1);
+
 
   return (
     <div className="feature-page">
       {toast && <Toast message={toast.message} tone={toast.tone} onClose={() => setToast(null)} />}
       <PageHeader
-        eyebrow="CRM · Финансовый журнал"
         title="Финансы"
-        description="Фиксируйте начисления и полученные оплаты. Денежные значения хранятся в копейках."
+        description="Оплаты учеников, задолженность и доход по месяцам."
         action={<Button icon={<CreditCard size={17} />} onClick={() => { setFormError(null); setCreateOpen(true); }}>Записать оплату</Button>}
       />
 
       {financeQuery.isPending ? <div className="panel-loading"><InlineLoading label="Считаем финансовый обзор…" /></div> : financeQuery.error || !data ? (
         <div className="page-error"><CircleAlert size={18} /><div><strong>Не удалось загрузить финансовые данные</strong><span>{errorMessage(financeQuery.error)}</span></div><button onClick={() => void financeQuery.refetch()}>Повторить</button></div>
       ) : <>
+        <section className="panel data-panel finance-students">
+          <div className="data-toolbar"><h2>Оплата от учеников</h2><div className="finance-filters"><label className="table-search"><input value={studentSearch} onChange={e=>setStudentSearch(e.target.value)} placeholder="Поиск ученика" aria-label="Поиск оплаты по ученику"/></label><label className="filter-select"><select aria-label="Статус баланса" value={balanceFilter} onChange={e=>setBalanceFilter(e.target.value)}><option value="all">Все статусы</option><option value="debt">Есть долг</option><option value="clear">Без долга</option></select></label></div></div>
+          {studentsQuery.isPending ? <InlineLoading/> : studentsQuery.isError ? <p className="finance-filter-empty">Не удалось загрузить балансы.</p> : visibleStudents.length ? <div className="data-table-wrap"><table className="data-table reference-finance-table"><thead><tr><th>Ученик</th><th>Цена за занятие</th><th>Занятий*</th><th>Оплачено*</th><th>Задолженность</th><th>Статус</th></tr></thead><tbody>
+          {visibleStudents.map((student,i)=><tr key={student.id}><td><Link className="student-name-link" to={`/students/${student.id}?tab=finance`}>{isStaticPreview&&<DemoPortrait name={student.fullName} variant={i}/>}<span>{student.fullName}</span></Link></td>
+          <td><span className="pill rate-pill">{formatMoney(student.hourlyRateMinor,auth.organization.currency)}</span></td><td>{lessons.data?.items.filter(l=>l.studentId===student.id&&l.status==='completed').length??'—'}</td><td className="reference-paid">{formatMoney(entries.filter(e=>e.type==='payment'&&e.studentId===student.id).reduce((sum,e)=>sum+e.amountMinor,0),auth.organization.currency)}</td><td className={student.balanceMinor>0?'reference-debt':''}>{formatMoney(Math.max(0,student.balanceMinor),auth.organization.currency)}</td><td><StatusPill tone={student.balanceMinor>0?'red':'green'}>{student.balanceMinor>0?'Долг':student.balanceMinor<0?'Аванс':'Без долга'}</StatusPill></td></tr>)}
+          </tbody></table><p className="finance-table-note">* По загруженным занятиям и записям об оплате. Онлайн-платежи не подключены.</p></div>:<p className="finance-filter-empty">Нет учеников по этим фильтрам.</p>}
+        </section>
+
+        <ReferenceIncome series={data.monthlyIncome} currency={auth.organization.currency} full />
+        <details className="finance-more"><summary>Сводка кабинета</summary>
         <section className="finance-summary-grid">
           <article className="finance-summary-card finance-summary-primary"><span className="finance-card-top"><span className="finance-summary-icon summary-green"><Wallet size={18} /></span><small>Фактические поступления · этот месяц</small></span><strong>{formatMoney(data.incomeMonthMinor, auth.organization.currency)}</strong><span className="finance-card-foot"><span className="positive-dot" />Записи типа «Оплата» минус возвраты</span></article>
           <article className="finance-summary-card"><span className="finance-card-top"><span className="finance-summary-icon summary-blue"><ReceiptText size={18} /></span><small>Начислено · этот месяц</small></span><strong>{formatMoney(data.chargesMonthMinor, auth.organization.currency)}</strong><span className="finance-card-foot">Завершённые уроки и корректировки</span></article>
@@ -115,37 +126,7 @@ export default function FinancePage({ auth }: { auth: AuthPayload }) {
           <article className="finance-summary-card"><span className="finance-card-top"><span className="finance-summary-icon summary-violet"><Wallet size={18} /></span><small>Авансы учеников</small></span><strong>{formatMoney(data.creditBalanceMinor, auth.organization.currency)}</strong><span className="finance-card-foot">Кредитный остаток хранится отдельно</span></article>
         </section>
 
-        <section className="panel data-panel finance-students">
-          <div className="data-toolbar"><h2>Оплата от учеников</h2><div className="finance-filters"><label className="table-search"><input value={studentSearch} onChange={e=>setStudentSearch(e.target.value)} placeholder="Поиск ученика" aria-label="Поиск оплаты по ученику"/></label><label className="filter-select"><select aria-label="Статус баланса" value={balanceFilter} onChange={e=>setBalanceFilter(e.target.value)}><option value="all">Все статусы</option><option value="debt">Есть долг</option><option value="clear">Без долга</option></select></label></div></div>
-          {studentsQuery.isPending ? <InlineLoading/> : studentsQuery.isError ? <p className="finance-filter-empty">Не удалось загрузить балансы.</p> : visibleStudents.length ? <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Ученик</th><th>Цена за занятие</th><th>Долг</th><th>Аванс</th><th>Статус</th></tr></thead><tbody>
-          {visibleStudents.map(student=><tr key={student.id}><td><Link className="student-name-link" to={`/students/${student.id}?tab=finance`}>{student.fullName}</Link></td>
-          <td>{formatMoney(student.hourlyRateMinor,auth.organization.currency)}</td><td>{formatMoney(Math.max(0,student.balanceMinor),auth.organization.currency)}</td><td>{formatMoney(Math.max(0,-student.balanceMinor),auth.organization.currency)}</td><td><StatusPill tone={student.balanceMinor>0?'red':'green'}>{student.balanceMinor>0?'Долг':student.balanceMinor<0?'Аванс':'Без долга'}</StatusPill></td></tr>)}
-          </tbody></table></div>:<p className="finance-filter-empty">Нет учеников по этим фильтрам.</p>}
-        </section>
-
-        <div className="finance-content-grid">
-          <section className="panel finance-chart-panel">
-            <div className="panel-heading"><div><span className="panel-eyebrow">Динамика</span><h2>Поступления по месяцам</h2></div><StatusPill tone="blue">6 месяцев</StatusPill></div>
-            <div className="finance-chart-amount">{formatMoney(data.incomeMonthMinor, auth.organization.currency)}<small> в текущем месяце</small></div>
-            <div className="bar-chart finance-bar-chart" role="img" aria-label="Фактические поступления за шесть месяцев">
-              {data.monthlyIncome.map((item, index) => (
-                <div className="bar-chart-column" key={`${item.month}-${index}`}>
-                  <div className="bar-chart-value">{item.amountMinor > 0 ? formatMoney(item.amountMinor, auth.organization.currency) : ''}</div>
-                  <div className="bar-chart-track"><div className={`bar-chart-fill ${index === data.monthlyIncome.length - 1 ? 'bar-current' : ''}`} style={{ height: `${Math.max(item.amountMinor > 0 ? 6 : 3, item.amountMinor / maxIncome * 100)}%` }} /></div>
-                  <span>{item.month}</span>
-                </div>
-              ))}
-            </div>
-          </section>
-          <aside className="panel finance-note-panel">
-            <div className="finance-note-icon"><CircleAlert size={18} /></div>
-            <h2>Только учёт, не платёжный сервис</h2>
-            <p>Запись оплаты сохраняется в журнале кабинета. Внешний эквайринг, банковские карты, счета и возврат у провайдера не подключены.</p>
-            <div className="finance-note-divider" />
-            <div className="finance-note-row"><span>Валюта пространства</span><strong>{auth.organization.currency}</strong></div>
-            <div className="finance-note-row"><span>Способ оплаты</span><strong>Указывается вручную</strong></div>
-          </aside>
-        </div>
+        </details>
 
         <section className="panel data-panel finance-entries-panel">
           <div className="panel-heading finance-entries-heading"><div><span className="panel-eyebrow">История операций</span><h2>Последние записи</h2></div><Button variant="secondary" size="sm" onClick={() => { setFormError(null); setCreateOpen(true); }} icon={<CreditCard size={15} />}>Добавить оплату</Button></div>

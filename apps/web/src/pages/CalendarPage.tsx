@@ -1,10 +1,12 @@
+import { ReferenceLesson } from '../components/ReferenceLesson';
+import { Mascot } from '../components/Mascot';
 import { CalendarGrid } from './CalendarGrid';
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CalendarDays, Check, CircleAlert, Clock3, Plus, UserRound, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
-import type { Lesson, Student } from '../../../../packages/contracts/src/index';
-import { api, errorMessage } from '../api';
+import type { HomeworkItem, Lesson, Student } from '../../../../packages/contracts/src/index';
+import { api, errorMessage, isStaticPreview } from '../api';
 import { Button, EmptyState, FormError, InlineLoading, Modal, PageHeader, StatusPill, Toast } from '../components/ui';
 import { formatDate, formatMoney, formatTime, localInputToIso, toLocalInputValue } from '../format';
 import { CreateLink, type AuthPayload } from './shared';
@@ -38,6 +40,7 @@ export default function CalendarPage({ auth }: { auth: AuthPayload }) {
   const students = studentsQuery.data?.items ?? [];
   const selectedStudent = students.find((student) => student.id === selectedStudentId);
   const lessonList = lessonsQuery.data?.items ?? [];
+  const lessonHomework = useQuery({queryKey:['homework'],queryFn:()=>api<{items:HomeworkItem[]}>('/homework?limit=100'),enabled:!!searchParams.get('lesson')});
   const linkedLesson = lessonList.find(lesson => lesson.id === searchParams.get('lesson'));
   const now = Date.now();
   const visibleLessons = useMemo(() => lessonList.filter((lesson) => {
@@ -123,20 +126,17 @@ export default function CalendarPage({ auth }: { auth: AuthPayload }) {
     return Array.from(groups.entries());
   }, [visibleLessons, auth.organization.timezone]);
 
+  if (linkedLesson&&!createOpen) return <>{toast && <Toast message={toast.message} tone={toast.tone} onClose={() => setToast(null)} />}<ReferenceLesson key={linkedLesson.id} lesson={linkedLesson} zone={auth.organization.timezone} currency={auth.organization.currency} homework={lessonHomework.data?.items??[]} isDemo={isStaticPreview} status={linkedLesson.status} label={lessonStatusText[linkedLesson.status]} back={()=>{const next=new URLSearchParams(searchParams);next.delete('lesson');setSearchParams(next);}} controls={!isStaticPreview&&['scheduled','confirmed','in_progress'].includes(linkedLesson.status)?<>{Date.parse(linkedLesson.endAt)<=Date.now()&&<Button onClick={()=>updateLesson(linkedLesson,'complete')}>Завершить урок</Button>}<Button variant="secondary" onClick={()=>updateLesson(linkedLesson,'cancel')}>Отменить урок</Button></>:undefined}/></>;
+
   return (
     <div className="feature-page">
       {toast && <Toast message={toast.message} tone={toast.tone} onClose={() => setToast(null)} />}
       <PageHeader
-        eyebrow="CRM · Планирование"
         title="Расписание"
         description="Планируйте уроки в часовом поясе рабочего пространства и избегайте пересечений."
-        action={<Button icon={<Plus size={17} />} onClick={openCreate}>Запланировать урок</Button>}
+        action={<div className="feature-mascot-action"><Mascot/><Button icon={<Plus size={17} />} onClick={openCreate}>Добавить занятие</Button></div>}
       />
 
-      {linkedLesson && <section className="panel linked-lesson" aria-label="Выбранное занятие">
-        <div><span className="module-kicker">Выбранное занятие</span><h2>{linkedLesson.title}</h2><p>{linkedLesson.studentName} · {formatDate(linkedLesson.startAt, auth.organization.timezone)} · {formatTime(linkedLesson.startAt, auth.organization.timezone)}–{formatTime(linkedLesson.endAt, auth.organization.timezone)}</p></div>
-        <Button variant="secondary" onClick={() => { const next = new URLSearchParams(searchParams); next.delete('lesson'); setSearchParams(next); }}>Скрыть детали</Button>
-      </section>}
       <CalendarGrid lessons={lessonList} zone={auth.organization.timezone} onLesson={id => {const next = new URLSearchParams(searchParams); next.set('lesson',id);setSearchParams(next);window.scrollTo(0,0);}} list={<>
       <div className="schedule-toolbar">
         <div className="schedule-tabs" role="tablist" aria-label="Период расписания">
@@ -178,7 +178,7 @@ export default function CalendarPage({ auth }: { auth: AuthPayload }) {
         </div>
       )}
 
-      <div className="schedule-note"><CircleAlert size={15} /><span>Сейчас используется список уроков с проверкой конфликтов. Повторения, drag-and-drop, день/неделя/месяц и правила бронирования — следующий этап календаря.</span></div>
+      <div className="schedule-note"><CircleAlert size={15} /><span>При создании занятия проверяются пересечения. Перетаскивание и повторяющиеся занятия пока не подключены.</span></div>
 
       </>} />
 

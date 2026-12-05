@@ -5,6 +5,7 @@ import App from './App';
 import './styles.css';
 import './studio-theme.css';
 import './reference-theme.css';
+import './photo-layout.css';
 
 const queryClient = new QueryClient({
   defaultOptions: {
