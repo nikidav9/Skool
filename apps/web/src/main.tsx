@@ -6,6 +6,7 @@ import './styles.css';
 import './studio-theme.css';
 import './reference-theme.css';
 import './photo-layout.css';
+import './pixel-layout.css';
 
 const queryClient = new QueryClient({
   defaultOptions: {

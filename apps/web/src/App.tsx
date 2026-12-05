@@ -224,8 +224,8 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (payload: AuthPayloa
   );
 }
 
-function Brand({free=false}:{free?:boolean}={}) {
-  return <Link to="/" className="brand"><span className="brand-symbol" aria-hidden="true"><Star size={18} fill="currentColor"/></span><span>Tutor<span>Space</span></span><span className="brand-version">{free?"Free":"2.0"}</span></Link>;
+function Brand({free=false,hideVersion=false}:{free?:boolean;hideVersion?:boolean}={}) {
+  return <Link to="/" className="brand"><span className="brand-symbol" aria-hidden="true"><Star size={18} fill="currentColor"/></span><span>Tutor<span>Space</span></span>{!hideVersion&&<span className="brand-version">{free?"Free":"2.0"}</span>}</Link>;
 }
 function StudentRoute({auth}:{auth:AuthPayload}) {
   const { id } = useParams();
@@ -251,6 +251,16 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
   const today = formatDate(new Date(), auth.organization.timezone, { weekday: 'long', year: 'numeric' });
   const initialsText = initials(auth.user.fullName);
   const referenceFree=isStaticPreview&&location.pathname==='/preview/free';
+  const referenceProfile=location.pathname.startsWith('/students/');
+  const previewParams=new URLSearchParams(location.search);
+  const profileTab=previewParams.get('tab')??'overview';
+  const demoRoute=referenceProfile?(profileTab==='overview'&&previewParams.get('layout')==='compact'?'compact':profileTab==='progress'?'progress':'profile')
+    :location.pathname==='/'?'overview':referenceFree?'free':location.pathname.startsWith('/preview/states/')?'state':location.pathname.split('/').filter(Boolean).at(-1)??'overview';
+  const pupilBreadcrumb=referenceProfile&&location.pathname.endsWith('000000000003');
+  const photoNavOrder=['/','/students','/calendar','/homework','/classroom','/materials','/finance','/analytics','/help'];
+  const shellNavItems=isStaticPreview?[...navItems].sort((a,b)=>photoNavOrder.indexOf(a.to)-photoNavOrder.indexOf(b.to)):navItems;
+  const miniHelp=['homework','profile','day','calendar','compact','finance','state'].includes(demoRoute);
+  const showFreeBadge=referenceFree||isStaticPreview&&demoRoute==='finance';
 
   async function logout() {
     setLogoutError(null);
@@ -269,10 +279,10 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
   }
 
   return (
-    <div className="workspace-shell">
+    <div className={`workspace-shell ${isStaticPreview?"pixel-demo pixel-"+demoRoute+(/^(login|register|recovery)$/.test(demoRoute)?" pixel-entry-shell":""):""}`}>
       <aside className={`sidebar ${mobileNavOpen ? 'sidebar-open' : ''}`}>
         <div className="sidebar-top">
-          <Brand free={referenceFree} />
+          <Brand free={showFreeBadge} hideVersion={isStaticPreview&&["homework","compact","state"].includes(demoRoute)} />
           <button className="icon-button sidebar-close" onClick={() => setMobileNavOpen(false)} aria-label="Закрыть меню"><X size={18} /></button>
         </div>
         <Link className="workspace-switcher" to="/settings" onClick={()=>setMobileNavOpen(false)}>
@@ -280,12 +290,13 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
           <span className="workspace-meta"><strong>{auth.user.fullName}</strong><small>Преподаватель</small></span><ChevronDown size={14}/>
         </Link>
         <nav className="main-nav" aria-label="Основная навигация">
-          {navItems.filter(item=>!['/pro','/settings'].includes(item.to)&&(!referenceFree||!['/classroom','/materials'].includes(item.to))).map(({ to, label, icon: Icon, end }) => (
+          {shellNavItems.filter(item=>!['/pro','/settings'].includes(item.to)&&(!showFreeBadge||!['/classroom','/materials'].includes(item.to))&&(!(isStaticPreview&&miniHelp)||item.to!=='/help')&&(!isStaticPreview||demoRoute!=='overview'||item.to!=='/help')).map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => `nav-link ${isActive ? 'nav-link-active' : ''}`} onClick={() => setMobileNavOpen(false)}>
               <Icon size={18} strokeWidth={1.8} /><span>{isStaticPreview&&to==="/classroom"?"Курсы":label}</span>{isStaticPreview&&to==="/homework"&&<small className="photo-nav-count">{location.pathname==="/homework"?5:3}</small>}
             </NavLink>
           ))}
-          <NavLink to="/pro" className="reference-pro-link" onClick={()=>setMobileNavOpen(false)}><span className="pro-crown"><Crown size={20} fill="currentColor"/></span><span><strong>{isStaticPreview&&!referenceFree?"Pro план":"Перейти на Pro"}</strong><small>{isStaticPreview&&!referenceFree?"Активен до 12.07.2026":"Больше возможностей"}</small></span><ChevronDown size={14}/></NavLink>
+          <NavLink to="/pro" className="reference-pro-link" onClick={()=>setMobileNavOpen(false)}><span className="pro-crown"><Crown size={20} fill="currentColor"/></span><span><strong>{isStaticPreview&&!showFreeBadge?"Pro план":"Перейти на Pro"}</strong><small>{isStaticPreview&&!showFreeBadge?"Активен до 12.07.2026":"Больше возможностей"}</small></span><ChevronDown size={14}/></NavLink>
+          {isStaticPreview&&demoRoute==="overview"&&<NavLink to="/help" className="nav-link"><CircleHelp size={18}/><span>Помощь</span></NavLink>}
           <NavLink to="/settings" className={({isActive})=>`nav-link ${isActive?'nav-link-active':''}`} onClick={()=>setMobileNavOpen(false)}><Settings2 size={18}/><span>Настройки</span></NavLink>
         </nav>
         <div className="sidebar-bottom">
@@ -297,7 +308,7 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
         <header className="topbar">
           <div className="topbar-left">
             <button className="icon-button menu-trigger" onClick={() => setMobileNavOpen(true)} aria-label="Открыть меню"><Menu size={20} /></button>
-            <div><span className="topbar-date">{today}</span><span className="topbar-page">{activeLabel}</span></div>
+            <div><span className="topbar-date">{today}</span>{isStaticPreview&&pupilBreadcrumb?<span className="pixel-breadcrumb"><Link to="/students">Ученики</Link><span aria-hidden="true">›</span><strong>София Петрова</strong>{profileTab!=='overview'&&<><span aria-hidden="true">›</span>{({history:'История занятий',progress:'Прогресс',finance:'Финансы',notes:'Заметки'} as Record<string,string>)[profileTab]??'Карточка'}</>}</span>:<span className="topbar-page">{activeLabel}</span>}</div>
           </div>
           <form className="global-search" onSubmit={submitSearch} role="search">
             <Search size={17} />

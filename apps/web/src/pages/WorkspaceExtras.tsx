@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom';
 import type { DashboardSummary, HomeworkItem, Lesson } from '../../../../packages/contracts/src/index';
 import { api, isStaticPreview } from '../api';
 import { InlineLoading, PageHeader, StatusPill } from '../components/ui';
+import { PhotoEntry } from '../components/PhotoEntry';
+import { PhotoError, PhotoHelp, PhotoNotifications } from '../components/PhotoWorkspace';
 import { Mascot } from '../components/Mascot';
 import { formatDate, formatMoney, formatTime } from '../format';
 import type { AuthPayload } from './shared';
@@ -26,6 +28,7 @@ export function AnalyticsPage({auth}: {auth:AuthPayload}) {
 export function NotificationsPage({auth}:{auth:AuthPayload}) {
   const q=useQuery({queryKey:['dashboard'],queryFn:()=>api<DashboardSummary>('/dashboard/summary')});
   const data=q.data;
+  if(isStaticPreview)return <PhotoNotifications/>;
   return <div className="feature-page"><PageHeader title="Уведомления" description="Предстоящие события и работы, которые ждут проверки." action={<Mascot className="heading-mascot"/>}/>
     {q.isPending?<InlineLoading/>:!data?<p>Не удалось загрузить события.</p>:<section className="panel profile-panel"><h2><Bell size={19}/> События кабинета</h2>
       {data.upcomingLessons.map(l=><Link className="profile-data-row" to={`/calendar?lesson=${l.id}`} key={l.id}><span><strong>{l.title}</strong><small>{l.studentName} · {formatDate(l.startAt,auth.organization.timezone)}</small></span><StatusPill tone="blue">Занятие</StatusPill></Link>)}
@@ -36,6 +39,7 @@ export function NotificationsPage({auth}:{auth:AuthPayload}) {
 }
 
 export function HelpPage() {
+  if(isStaticPreview)return <PhotoHelp/>;
   return <div className="feature-page"><PageHeader title="Помощь и поддержка" description="Ответы о демонстрационной версии TutorSpace." action={<Mascot className="heading-mascot"/>}/>
   <section className="panel profile-panel"><h2><CircleHelp size={20}/> Частые вопросы</h2>
   <details><summary>Как открыть карточку ученика?</summary><p>Перейдите в «Ученики» и нажмите на имя в таблице.</p></details>
@@ -64,19 +68,10 @@ export function RolePreviewPage({auth,role}:{auth:AuthPayload;role:'student'|'pa
 }
 
 export function NotFoundPage() {
+  if(isStaticPreview)return <PhotoError/>;
   return <div className="feature-page"><section className="panel module-card module-empty unavailable-view"><Mascot/><h1>Страница не найдена</h1><p>Возможно, ссылка устарела или была введена с ошибкой.</p><Link className="button button-primary" to="/">На главную</Link></section></div>;
 }
 
 export function EntryPreview({mode}:{mode:'login'|'register'|'recovery'}) {
-  const registration=mode==='register';
-  const recovery=mode==='recovery';
-  return <div className="feature-page"><div className="entry-preview-layout">
-    <section className="panel module-card"><StatusPill tone="blue">Макет формы</StatusPill><PageHeader title={registration?'Создание аккаунта':recovery?'Восстановление пароля':'Вход в аккаунт'} description="Демонстрация интерфейса. Не вводите реальные данные."/>
-    {registration&&<div className="entry-roles"><span>Преподаватель</span><Link to="/preview/student">Ученик</Link><Link to="/preview/parent">Родитель</Link></div>}
-    <label className="field"><span>Email</span><input type="email" value="preview@example.com" readOnly/></label>
-    {!recovery&&<label className="field"><span>Пароль</span><input type="password" placeholder="Недоступно в демо" disabled/></label>}
-    <button type="button" className="button button-primary" disabled>{registration?'Создать аккаунт':recovery?'Отправить письмо':'Войти'}</button>
-    <div className="entry-links"><Link className="text-link" to={registration||recovery?'/preview/login':'/preview/register'}>{registration||recovery?'Вернуться ко входу':'Регистрация'}</Link>{!recovery&&<Link className="text-link" to="/preview/recovery">Забыли пароль?</Link>}</div></section>
-    <div className="entry-illustration"><Mascot/></div>
-  </div></div>;
+  return <PhotoEntry mode={mode}/>;
 }

@@ -63,7 +63,7 @@ export default function DashboardPage({auth,free=false}: {auth:AuthPayload;free?
       </section>
       <section className={`panel faithful-progress ${free?"photo-progress-hidden":""}`}>
         <ReferenceHeading icon={<TrendingUp size={20}/>} title="Прогресс учеников" action={isStaticPreview?"Топ за неделю":"Аналитика"} to="/analytics"/>
-        {isStaticPreview?<div className="photo-progress-rows">{photoProgress.map(({name,student,percent},i)=><Link className="progress-student-line" to={`/students/${student.id}?tab=progress`} key={student.id}><DemoPortrait name={student.fullName} variant={i}/><strong>{name}</strong><progress max={100} value={percent} aria-label={name}/><b>{percent}%</b></Link>)}</div>:[...data.recentStudents].sort((a,b)=>allTasks.filter(t=>t.studentId===b.id&&t.status==='graded').length-allTasks.filter(t=>t.studentId===a.id&&t.status==='graded').length).slice(0,3).map((s,i)=>{
+        {isStaticPreview?<div className="photo-progress-rows" inert={free}>{photoProgress.map(({name,student,percent},i)=><Link className="progress-student-line" to={`/students/${student.id}?tab=progress`} key={student.id}><DemoPortrait name={student.fullName} variant={i}/><strong>{name}</strong><progress max={100} value={percent} aria-label={name}/><b>{percent}%</b></Link>)}</div>:[...data.recentStudents].sort((a,b)=>allTasks.filter(t=>t.studentId===b.id&&t.status==='graded').length-allTasks.filter(t=>t.studentId===a.id&&t.status==='graded').length).slice(0,3).map((s,i)=>{
           const marked=allTasks.filter(x=>x.studentId===s.id&&x.status==='graded'&&x.score!==null);
           const max=marked.reduce((n,x)=>n+x.maxScore,0);
           const score=max?Math.round(marked.reduce((n,x)=>n+(x.score??0),0)/max*100):null;

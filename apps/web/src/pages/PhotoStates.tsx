@@ -1,5 +1,6 @@
-import { ArrowLeft, BookOpenCheck, CalendarDays, CircleCheck, CircleX, Crown, FolderOpen, LockKeyhole, MailCheck, TriangleAlert, UsersRound } from 'lucide-react';
+import { ArrowLeft, BookOpenCheck, CalendarDays, CircleCheck, CircleX, Crown, FolderOpen, House, LockKeyhole, MailCheck, TriangleAlert, UsersRound } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
+import { PhotoError } from '../components/PhotoWorkspace';
 import { Mascot } from '../components/Mascot';
 import { isStaticPreview } from '../api';
 import { PageHeader, StatusPill } from '../components/ui';
@@ -29,6 +30,17 @@ export function PhotoStates() {
     <div className="module-grid">{Object.entries(photoStates).map(([id,item])=><Link className="panel state-index-row" key={id} to={`/preview/states/${id}`}><item.icon size={21}/>{item.title}</Link>)}</div></div>;
   const item=Object.hasOwn(photoStates,state)?photoStates[state as StateId]:null;
   if(!item)return <NotFoundPage/>;
+  if(state==='500')return <PhotoError server/>;
+  if(state==='denied'||state==='limit')return <div className={`feature-page photo-example-state photo-example-${state}`}>
+    <section className="photo-state">
+      <div className="state-art"><Mascot variant={state==='denied'?'lock':'laptop'}/>{state==='limit'&&<span className="state-icon state-yellow"><Crown size={31}/></span>}</div>
+      <h1>{item.title}</h1>
+      {state==='denied'?<p>У вас нет прав для просмотра этой страницы.<br/>Обратитесь к администратору или используйте другой аккаунт.</p>:<><p>Вы использовали все возможности Free-плана:<br/>16 из 16 учеников. Чтобы продолжать работу<br/>без ограничений, перейдите на Pro.</p>
+        <div className="panel photo-plan-perks"><ul>{['Неограниченное число учеников','Расширенная аналитика и отчёты','Хранение материалов до 100 ГБ','Приоритетная поддержка'].map(t=><li key={t}><CircleCheck size={18}/>{t}</li>)}</ul><div><Crown size={34}/><strong>TutorSpace Pro</strong><span>от <b>499 ₽</b>/мес</span></div></div></>}
+      <div className="photo-state-actions">{state==='denied'?<><Link className="button button-primary" to="/"><House size={19}/> На главную</Link><Link to="/preview/login" className="button button-secondary">Войти в другой аккаунт</Link></>:<><Link className="button button-primary" to="/pro"><Crown size={19}/> Перейти на Pro</Link><Link className="button button-secondary" to="/preview/free">Позже</Link></>}</div>
+      <Link className="text-link photo-state-demo" to="/preview/states">Демо-состояние · все примеры</Link>
+    </section>
+  </div>;
   return <div className="feature-page"><Link className="text-link" to="/preview/states"><ArrowLeft size={16}/> Все состояния</Link>
     <section className="panel module-card module-empty unavailable-view photo-state">
       <div className="state-art"><Mascot/><span className={`state-icon state-${item.tone}`}><item.icon size={28}/></span></div>
