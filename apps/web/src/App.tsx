@@ -224,8 +224,8 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (payload: AuthPayloa
   );
 }
 
-function Brand() {
-  return <Link to="/" className="brand"><span className="brand-symbol" aria-hidden="true"><Star size={18} fill="currentColor"/></span><span>Tutor<span>Space</span></span><span className="brand-version">2.0</span></Link>;
+function Brand({free=false}:{free?:boolean}={}) {
+  return <Link to="/" className="brand"><span className="brand-symbol" aria-hidden="true"><Star size={18} fill="currentColor"/></span><span>Tutor<span>Space</span></span><span className="brand-version">{free?"Free":"2.0"}</span></Link>;
 }
 function StudentRoute({auth}:{auth:AuthPayload}) {
   const { id } = useParams();
@@ -250,6 +250,7 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
   const activeLabel = useMemo(() => navItems.find((item) => item.to === location.pathname || item.to !== '/' && location.pathname.startsWith(item.to+'/'))?.label ?? 'Обзор', [location.pathname]);
   const today = formatDate(new Date(), auth.organization.timezone, { weekday: 'long', year: 'numeric' });
   const initialsText = initials(auth.user.fullName);
+  const referenceFree=isStaticPreview&&location.pathname==='/preview/free';
 
   async function logout() {
     setLogoutError(null);
@@ -271,7 +272,7 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
     <div className="workspace-shell">
       <aside className={`sidebar ${mobileNavOpen ? 'sidebar-open' : ''}`}>
         <div className="sidebar-top">
-          <Brand />
+          <Brand free={referenceFree} />
           <button className="icon-button sidebar-close" onClick={() => setMobileNavOpen(false)} aria-label="Закрыть меню"><X size={18} /></button>
         </div>
         <Link className="workspace-switcher" to="/settings" onClick={()=>setMobileNavOpen(false)}>
@@ -279,12 +280,12 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
           <span className="workspace-meta"><strong>{auth.user.fullName}</strong><small>Преподаватель</small></span><ChevronDown size={14}/>
         </Link>
         <nav className="main-nav" aria-label="Основная навигация">
-          {navItems.filter(item=>!['/pro','/settings'].includes(item.to)).map(({ to, label, icon: Icon, end }) => (
+          {navItems.filter(item=>!['/pro','/settings'].includes(item.to)&&(!referenceFree||!['/classroom','/materials'].includes(item.to))).map(({ to, label, icon: Icon, end }) => (
             <NavLink key={to} to={to} end={end} className={({ isActive }) => `nav-link ${isActive ? 'nav-link-active' : ''}`} onClick={() => setMobileNavOpen(false)}>
-              <Icon size={18} strokeWidth={1.8} /><span>{label}</span>
+              <Icon size={18} strokeWidth={1.8} /><span>{isStaticPreview&&to==="/classroom"?"Курсы":label}</span>{isStaticPreview&&to==="/homework"&&<small className="photo-nav-count">{location.pathname==="/homework"?5:3}</small>}
             </NavLink>
           ))}
-          <NavLink to="/pro" className="reference-pro-link" onClick={()=>setMobileNavOpen(false)}><span className="pro-crown"><Crown size={20} fill="currentColor"/></span><span><strong>Перейти на Pro</strong><small>Больше возможностей</small></span><ChevronDown size={14}/></NavLink>
+          <NavLink to="/pro" className="reference-pro-link" onClick={()=>setMobileNavOpen(false)}><span className="pro-crown"><Crown size={20} fill="currentColor"/></span><span><strong>{isStaticPreview&&!referenceFree?"Pro план":"Перейти на Pro"}</strong><small>{isStaticPreview&&!referenceFree?"Активен до 12.07.2026":"Больше возможностей"}</small></span><ChevronDown size={14}/></NavLink>
           <NavLink to="/settings" className={({isActive})=>`nav-link ${isActive?'nav-link-active':''}`} onClick={()=>setMobileNavOpen(false)}><Settings2 size={18}/><span>Настройки</span></NavLink>
         </nav>
         <div className="sidebar-bottom">
@@ -300,11 +301,11 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
           </div>
           <form className="global-search" onSubmit={submitSearch} role="search">
             <Search size={17} />
-            <input ref={searchField} value={searchValue} onChange={(event) => setSearchValue(event.target.value)} placeholder="Найти ученика…" aria-label="Поиск учеников" /><kbd>Ctrl K</kbd>
+            <input ref={searchField} value={searchValue} onChange={(event) => setSearchValue(event.target.value)} placeholder="Найти ученика, задание, курс…" aria-label="Поиск учеников" /><kbd>Ctrl K</kbd>
           </form>
           <div className="topbar-actions">
             {isStaticPreview&&<span className="small-preview-tag" title="Синтетические данные. Действия не сохраняются.">Демо</span>}
-            <Link className="icon-button notification-button" to="/notifications" aria-label="Уведомления"><Bell size={19}/></Link>
+            <Link className="icon-button notification-button" to="/notifications" aria-label="Уведомления"><Bell size={19}/>{isStaticPreview&&<i className="photo-bell-dot" aria-hidden="true">1</i>}</Link>
             <div className="top-create"><button className="button button-primary" type="button" onClick={()=>setCreateMenu(v=>!v)} aria-expanded={createMenu}><Plus size={17}/><span>Создать</span></button>{createMenu&&<div className="create-popover" aria-label="Что создать"><Link to="/students?new=1" onClick={()=>setCreateMenu(false)}>Ученика</Link><Link to="/calendar?new=1" onClick={()=>setCreateMenu(false)}>Занятие</Link><Link to="/homework?new=1" onClick={()=>setCreateMenu(false)}>Задание</Link><Link to="/finance?new=1" onClick={()=>setCreateMenu(false)}>Запись об оплате</Link></div>}</div>
             <Link className="avatar-settings" to="/settings" aria-label="Профиль и настройки"><span className="topbar-avatar" title={auth.user.fullName}>{initialsText}</span><ChevronDown size={13}/></Link>
           </div>
@@ -325,6 +326,7 @@ function Workspace({ auth, onLogout }: { auth: AuthPayload; onLogout: () => Prom
             <Route path="/analytics" element={<AnalyticsPage auth={auth}/>} />
             <Route path="/notifications" element={<NotificationsPage auth={auth}/>} />
             <Route path="/help" element={<HelpPage />} />
+            {isStaticPreview&&<Route path="/preview/free" element={<DashboardPage auth={auth} free/>} />}
             <Route path="/preview/student" element={<RolePreviewPage auth={auth} role="student"/>} />
             <Route path="/preview/parent" element={<RolePreviewPage auth={auth} role="parent"/>} />
             {isStaticPreview&&<Route path="/preview/login" element={<EntryPreview mode="login"/>} />}

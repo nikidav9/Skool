@@ -130,6 +130,7 @@ export default function HomeworkPage({ auth }: { auth: AuthPayload }) {
     setCreateOpen(true);
   }
 
+  const [expanded,setExpanded]=useState(false);
   const [view, setView] = useState<"board" | "list" | "calendar">("board");
   const reviewCount = items.filter((item) => item.status === 'in_review').length;
 
@@ -141,7 +142,7 @@ export default function HomeworkPage({ auth }: { auth: AuthPayload }) {
       {isStaticPreview?<DemoPortrait name={item.studentName} variant={index}/>:<span className="student-mini-avatar">{item.studentName.slice(0,1)}</span>}
       <div className="reference-task-content"><span>{item.studentName}</span><button className="reference-task-title" type="button" onClick={()=>openTask(item.id)}>{item.title}</button>
         {subjectLabel&&<span className="pill subject-pill">{subjectLabel}</span>}
-        <div className="reference-task-meta">{item.status==='graded'?<Check size={16}/>:<CalendarDays size={16}/>}<small>{item.status==='graded'?'Проверено':`До ${formatDate(item.dueAt,auth.organization.timezone)}`}</small>
+        <div className="reference-task-meta">{item.status==='graded'?<Check size={16}/>:<CalendarDays size={16}/>}<small>{item.status==='graded'?(isStaticPreview?`Проверено ${formatDate(item.dueAt,auth.organization.timezone,isStaticPreview?{month:'long'}:{})}`:'Проверено'):`До ${formatDate(item.dueAt,auth.organization.timezone,isStaticPreview?{month:'long'}:{})}`}</small>
           {item.score!==null?<StatusPill tone="green">{item.score}/{item.maxScore}</StatusPill>:item.status!=='assigned'&&<StatusPill tone={status.tone}>{status.label}</StatusPill>}
         </div>
       </div>
@@ -151,7 +152,7 @@ export default function HomeworkPage({ auth }: { auth: AuthPayload }) {
 
   return (<div className="feature-page faithful-homework">
       {toast && <Toast message={toast.message} tone={toast.tone} onClose={() => setToast(null)} />}
-      <header className="reference-feature-header"><div><h1>Домашние задания</h1><p>Назначайте задания, отслеживайте выполнение и проверяйте результаты</p></div><div className="task-hero"><Mascot/><span>На проверке: <strong>{reviewCount}</strong></span></div></header>
+      <header className="reference-feature-header"><div><h1>Домашние задания</h1><p>Назначайте задания, отслеживайте выполнение и проверяйте результаты</p></div><div className="task-hero"><Mascot/><span>{isStaticPreview?<>Отличная работа!<br/>У вас <strong>{reviewCount} заданий</strong><br/>на проверке ✨</>:<>На проверке: <strong>{reviewCount}</strong></>}</span></div></header>
       <div className="homework-layout-controls">
         <div className="segmented" aria-label="Вид заданий">{([['board','Доска',Layers],['list','Список',List],['calendar','Календарь',CalendarDays]] as const).map(([id,label,Icon])=><button type="button" key={id} aria-pressed={view===id} onClick={()=>setView(id)}><Icon size={16}/>{label}</button>)}</div>
         <select className="reference-select" aria-label="Предмет" value={subject} onChange={e=>setSubject(e.target.value)}><option value="">Все предметы</option>{[...new Set(students.map(s=>s.subject))].map(s=><option key={s}>{s}</option>)}</select>
@@ -167,7 +168,7 @@ export default function HomeworkPage({ auth }: { auth: AuthPayload }) {
         view==='board' ? <div className="task-board">{([
           ['assigned','Назначено',filtered.filter(x=>x.status!=='graded'),Layers],
           ['done','Выполнено',filtered.filter(x=>x.status==='graded'),CircleCheck],
-        ] as const).map(([id,title,cards,Icon])=><section className={`task-column task-${id}`} key={id}><h2><Icon size={23}/>{title} <span>{cards.length}</span></h2>{cards.length?cards.map(renderTask):<p>Нет заданий</p>}</section>)}</div> :
+        ] as const).map(([id,title,cards,Icon])=><section className={`task-column task-${id}`} key={id}><h2><Icon size={23}/>{title} <span>{isStaticPreview&&id==="assigned"&&filter==="all"&&!subject&&!studentIdFilter&&!expanded?3:cards.length}</span></h2>{cards.length?(isStaticPreview&&filter==="all"&&!subject&&!studentIdFilter&&!expanded?cards.slice(0,2):cards).map(renderTask):<p>Нет заданий</p>}{isStaticPreview&&filter==="all"&&!subject&&!studentIdFilter&&cards.length>2&&id==="assigned"&&<Button className="photo-homework-summary" variant="secondary" size="sm" onClick={()=>setExpanded(v=>!v)}>{expanded?"Свернуть":"Показать все"}</Button>}</section>)}</div> :
         <div className={view==='calendar'?'homework-date-list':'homework-grid'}>{view==='calendar'?[...new Set([...filtered].sort((a,b)=>a.dueAt.localeCompare(b.dueAt)).map(x=>formatDate(x.dueAt,auth.organization.timezone)))].map(day=><section key={day}><h2>{day}</h2>{filtered.filter(x=>formatDate(x.dueAt,auth.organization.timezone)===day).map(renderTask)}</section>):filtered.map(renderTask)}</div>
 
       )}

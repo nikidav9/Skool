@@ -1,12 +1,13 @@
 import { DemoPortrait, ReferenceIncome } from '../components/ReferenceParts';
 import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowDownLeft, ArrowUpRight, CircleAlert, CreditCard, ReceiptText, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, CircleAlert, CreditCard, ReceiptText, Wallet, UsersRound, Ellipsis } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { FinanceSummary, LedgerEntry, Lesson, Student } from '../../../../packages/contracts/src/index';
 import { api, errorMessage, isStaticPreview } from '../api';
 import { Button, EmptyState, FormError, InlineLoading, Modal, PageHeader, StatusPill, Toast } from '../components/ui';
 import { formatDateTime, formatMoney, formatMoneyExact } from '../format';
+import { photoFinanceRows } from '../staticPreview';
 import { CreateLink, type AuthPayload } from './shared';
 
 const entryLabels: Record<LedgerEntry['type'], string> = {
@@ -31,6 +32,8 @@ export default function FinancePage({ auth }: { auth: AuthPayload }) {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [balanceFilter, setBalanceFilter] = useState('all');
+  const [financeStudent,setFinanceStudent]=useState('');
+  const [selectedRows,setSelectedRows]=useState<string[]>([]);
   const [studentSearch, setStudentSearch] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -94,30 +97,30 @@ export default function FinancePage({ auth }: { auth: AuthPayload }) {
 
   const data = financeQuery.data?.pages[0];
   const entries = financeQuery.data?.pages.flatMap((page) => page.entries) ?? [];
-  const visibleStudents = students.filter(student => student.fullName.toLocaleLowerCase('ru').includes(studentSearch.trim().toLocaleLowerCase('ru')) && (balanceFilter === 'all' || (balanceFilter === 'debt' ? student.balanceMinor > 0 : student.balanceMinor <= 0)));
+  const visibleStudents = students.filter(student => (!isStaticPreview||photoFinanceRows.some(r=>r.id===student.id))&&(!financeStudent||financeStudent===student.id)&&student.fullName.toLocaleLowerCase('ru').includes(studentSearch.trim().toLocaleLowerCase('ru')) && (balanceFilter === 'all' || (balanceFilter === 'debt' ? student.balanceMinor > 0 : student.balanceMinor <= 0)));
 
 
   return (
-    <div className="feature-page">
+    <div className={`feature-page ${isStaticPreview?"photo-finance":""}`}>
       {toast && <Toast message={toast.message} tone={toast.tone} onClose={() => setToast(null)} />}
       <PageHeader
-        title="Финансы"
-        description="Оплаты учеников, задолженность и доход по месяцам."
-        action={<Button icon={<CreditCard size={17} />} onClick={() => { setFormError(null); setCreateOpen(true); }}>Записать оплату</Button>}
+        title={isStaticPreview?"Обзор":"Финансы"}
+        description={isStaticPreview?"Главная информация о занятиях, учениках и оплатах":"Оплаты учеников, задолженность и доход по месяцам."}
+        action={isStaticPreview?undefined:<Button icon={<CreditCard size={17} />} onClick={() => { setFormError(null); setCreateOpen(true); }}>Записать оплату</Button>}
       />
 
       {financeQuery.isPending ? <div className="panel-loading"><InlineLoading label="Считаем финансовый обзор…" /></div> : financeQuery.error || !data ? (
         <div className="page-error"><CircleAlert size={18} /><div><strong>Не удалось загрузить финансовые данные</strong><span>{errorMessage(financeQuery.error)}</span></div><button onClick={() => void financeQuery.refetch()}>Повторить</button></div>
       ) : <>
         <section className="panel data-panel finance-students">
-          <div className="data-toolbar"><h2>Оплата от учеников</h2><div className="finance-filters"><label className="table-search"><input value={studentSearch} onChange={e=>setStudentSearch(e.target.value)} placeholder="Поиск ученика" aria-label="Поиск оплаты по ученику"/></label><label className="filter-select"><select aria-label="Статус баланса" value={balanceFilter} onChange={e=>setBalanceFilter(e.target.value)}><option value="all">Все статусы</option><option value="debt">Есть долг</option><option value="clear">Без долга</option></select></label></div></div>
-          {studentsQuery.isPending ? <InlineLoading/> : studentsQuery.isError ? <p className="finance-filter-empty">Не удалось загрузить балансы.</p> : visibleStudents.length ? <div className="data-table-wrap"><table className="data-table reference-finance-table"><thead><tr><th>Ученик</th><th>Цена за занятие</th><th>Занятий*</th><th>Оплачено*</th><th>Задолженность</th><th>Статус</th></tr></thead><tbody>
-          {visibleStudents.map((student,i)=><tr key={student.id}><td><Link className="student-name-link" to={`/students/${student.id}?tab=finance`}>{isStaticPreview&&<DemoPortrait name={student.fullName} variant={i}/>}<span>{student.fullName}</span></Link></td>
-          <td><span className="pill rate-pill">{formatMoney(student.hourlyRateMinor,auth.organization.currency)}</span></td><td>{lessons.data?.items.filter(l=>l.studentId===student.id&&l.status==='completed').length??'—'}</td><td className="reference-paid">{formatMoney(entries.filter(e=>e.type==='payment'&&e.studentId===student.id).reduce((sum,e)=>sum+e.amountMinor,0),auth.organization.currency)}</td><td className={student.balanceMinor>0?'reference-debt':''}>{formatMoney(Math.max(0,student.balanceMinor),auth.organization.currency)}</td><td><StatusPill tone={student.balanceMinor>0?'red':'green'}>{student.balanceMinor>0?'Долг':student.balanceMinor<0?'Аванс':'Без долга'}</StatusPill></td></tr>)}
-          </tbody></table><p className="finance-table-note">* По загруженным занятиям и записям об оплате. Онлайн-платежи не подключены.</p></div>:<p className="finance-filter-empty">Нет учеников по этим фильтрам.</p>}
+          <div className="data-toolbar"><h2>{isStaticPreview&&<UsersRound size={23}/>}Оплата от учеников</h2><div className="finance-filters"><label className="table-search"><input value={studentSearch} onChange={e=>setStudentSearch(e.target.value)} placeholder="Поиск ученика" aria-label="Поиск оплаты по ученику"/></label>{isStaticPreview&&<select className="reference-select" aria-label="Фильтр по ученику" value={financeStudent} onChange={e=>setFinanceStudent(e.target.value)}><option value="">Все ученики</option>{students.filter(s=>photoFinanceRows.some(r=>r.id===s.id)).map(s=><option value={s.id} key={s.id}>{s.fullName}</option>)}</select>}<label className="filter-select"><select aria-label="Статус баланса" value={balanceFilter} onChange={e=>setBalanceFilter(e.target.value)}><option value="all">Все статусы</option><option value="debt">Есть долг</option><option value="clear">Без долга</option></select></label></div></div>
+          {studentsQuery.isPending ? <InlineLoading/> : studentsQuery.isError ? <p className="finance-filter-empty">Не удалось загрузить балансы.</p> : visibleStudents.length ? <div className="data-table-wrap"><table className="data-table reference-finance-table"><thead><tr>{isStaticPreview&&<th><input type="checkbox" aria-label="Выбрать всех видимых учеников" checked={visibleStudents.every(s=>selectedRows.includes(s.id))} onChange={e=>setSelectedRows(e.target.checked?visibleStudents.map(s=>s.id):[])}/></th>}<th>Ученик</th><th>Цена за занятие</th><th>Занятий{!isStaticPreview&&'*'}</th><th>Оплачено{!isStaticPreview&&'*'}</th><th>Задолженность</th><th>Статус</th>{isStaticPreview&&<th aria-label="Действия"/>}</tr></thead><tbody>
+          {visibleStudents.map((student,i)=><tr key={student.id}>{isStaticPreview&&<td><input aria-label={`Выбрать: ${student.fullName}`} type="checkbox" checked={selectedRows.includes(student.id)} onChange={e=>setSelectedRows(rows=>e.target.checked?[...rows,student.id]:rows.filter(id=>id!==student.id))}/></td>}<td><Link className="student-name-link" to={`/students/${student.id}?tab=finance`}>{isStaticPreview&&<DemoPortrait name={student.fullName} variant={i}/>}<span>{student.fullName}</span></Link></td>
+          <td><span className="pill rate-pill">{formatMoney(student.hourlyRateMinor,auth.organization.currency)}{isStaticPreview&&"/зан"}</span></td><td>{(isStaticPreview?photoFinanceRows.find(r=>r.id===student.id)?.count:lessons.data?.items.filter(l=>l.studentId===student.id&&l.status==='completed').length)??'—'}</td><td className="reference-paid">{formatMoney(entries.filter(e=>e.type==='payment'&&e.studentId===student.id).reduce((sum,e)=>sum+e.amountMinor,0),auth.organization.currency)}</td><td className={student.balanceMinor>0?'reference-debt':''}>{formatMoney(Math.max(0,student.balanceMinor),auth.organization.currency)}</td><td><StatusPill tone={student.balanceMinor>0?'red':'green'}>{student.balanceMinor>0?'Долг':isStaticPreview?'Оплачено':student.balanceMinor<0?'Аванс':'Без долга'}</StatusPill></td>{isStaticPreview&&<td><Link className="icon-button" aria-label={`Финансы: ${student.fullName}`} to={`/students/${student.id}?tab=finance`}><Ellipsis size={18}/></Link></td>}</tr>)}
+          </tbody></table>{!isStaticPreview&&<p className="finance-table-note">* По загруженным занятиям и записям об оплате. Онлайн-платежи не подключены.</p>}</div>:<p className="finance-filter-empty">Нет учеников по этим фильтрам.</p>}
         </section>
 
-        <ReferenceIncome series={data.monthlyIncome} currency={auth.organization.currency} full />
+        <ReferenceIncome series={data.monthlyIncome} currency={auth.organization.currency} full example={isStaticPreview} />
         <details className="finance-more"><summary>Сводка кабинета</summary>
         <section className="finance-summary-grid">
           <article className="finance-summary-card finance-summary-primary"><span className="finance-card-top"><span className="finance-summary-icon summary-green"><Wallet size={18} /></span><small>Фактические поступления · этот месяц</small></span><strong>{formatMoney(data.incomeMonthMinor, auth.organization.currency)}</strong><span className="finance-card-foot"><span className="positive-dot" />Записи типа «Оплата» минус возвраты</span></article>

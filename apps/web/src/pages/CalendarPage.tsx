@@ -133,11 +133,11 @@ export default function CalendarPage({ auth }: { auth: AuthPayload }) {
       {toast && <Toast message={toast.message} tone={toast.tone} onClose={() => setToast(null)} />}
       <PageHeader
         title="Расписание"
-        description="Планируйте уроки в часовом поясе рабочего пространства и избегайте пересечений."
+        description={isStaticPreview?"План занятий, занятость и свободные окна":"Планируйте уроки в часовом поясе рабочего пространства и избегайте пересечений."}
         action={<div className="feature-mascot-action"><Mascot/><Button icon={<Plus size={17} />} onClick={openCreate}>Добавить занятие</Button></div>}
       />
 
-      <CalendarGrid lessons={lessonList} zone={auth.organization.timezone} onLesson={id => {const next = new URLSearchParams(searchParams); next.set('lesson',id);setSearchParams(next);window.scrollTo(0,0);}} list={<>
+      <CalendarGrid onAdd={openCreate} lessons={lessonList} zone={auth.organization.timezone} onLesson={id => {const next = new URLSearchParams(searchParams); next.set('lesson',id);setSearchParams(next);window.scrollTo(0,0);}} list={<>
       <div className="schedule-toolbar">
         <div className="schedule-tabs" role="tablist" aria-label="Период расписания">
           <button className={!showPast ? 'active' : ''} onClick={() => setShowPast(false)}>Предстоящие</button>
