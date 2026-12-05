@@ -2,7 +2,7 @@
 
 **Обновлено:** 2026-12-05 (UTC)
 **Ветка:** `arena/1f7ca538-skool`
-**Состояние:** первая вертикаль работает локально; GitHub Pages read-only preview подготовлен, но ждёт включения Pages в настройках репозитория; не production.
+**Состояние:** первая вертикаль работает локально; статический read-only UI опубликован на GitHub Pages из активной ветки; backend не развёрнут, продукт не production.
 
 ## Что было в репозитории
 
@@ -32,7 +32,8 @@
 - `npm run validate:openapi` — OpenAPI 3.1.0, 16 paths распознаны.
 - `npm run build` — typecheck, OpenAPI check и обычный Vite build пройдены.
 - `VITE_BASE_PATH=/Skool/ VITE_STATIC_PREVIEW=true npm run build:pages` — проектный статический build пройден; workflow YAML разобран, `.nojekyll` попадает в артефакт.
-- GitHub Actions CI run `47500209919` на commit `a1dd799` прошёл. Pages run `47500209871` не завершил публикацию: `Configure Pages` вернул 404 (Pages ещё не включён). Попытка включить Pages через API вернула 403 `Resource not accessible by integration`; это ограничение прав, не ошибка сборки.
+- GitHub Actions CI run `47500331046` прошёл; Pages deployments сначала были заблокированы до включения Pages и добавления ветки в allowlist `github-pages`.
+- После настройки environment deployment run `47504737167` для commit `a898cab` завершился успешно; GitHub API вернул deployment status `success` и URL `https://nikidav9.github.io/Skool/`.
 - Локальный Vite build статического предпросмотра проверен через live preview: HTML и JS asset отвечают HTTP 200.
 - `GET /api/v1/healthz` — `200` / `status: ok`; после последней переработки demo login, dashboard и web modules проверены через Vite proxy. Синтетические агрегаты dashboard: `outstandingMinor=100000`, `creditBalanceMinor=320000`.
 - Локальные `npm run backup` и `npm run restore -- <backup> <new-target>` — пройдены повторно на schema v2; восстановленная копия имеет `integrity_check=ok`, 0 foreign-key violations, schema version 2 и 8 синтетических учеников.
@@ -46,7 +47,6 @@
 
 ## Незавершённое и следующий шаг
 
-0. Для GitHub Pages: владелец репозитория включает `Settings → Pages → Build and deployment → Source → GitHub Actions` (либо GitHub integration получает `administration:write` + `pages:write`), затем запускается workflow `Publish GitHub Pages preview` на текущей ветке.
 1. Перевести репозиторий на PostgreSQL + Prisma, создать миграции и интеграционные тесты на реальном PostgreSQL; добавить Docker Compose и CI database service.
 2. Закончить auth/RBAC: email verification, recovery, invitations, membership и доступ ученика/родителя; проверять ресурсные политики на сервере.
 3. Завершить карточку ученика и групповые сценарии; календарь day/week/month/list, recurring/DST, attendance и lesson report.
