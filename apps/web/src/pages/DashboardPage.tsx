@@ -1,9 +1,10 @@
+import { ReferenceGlyph } from '../components/ReferenceGlyph';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, BookOpenCheck, CalendarDays, Check, CheckSquare, CircleAlert, CreditCard, GraduationCap, Play, Plus, LockKeyhole, Video, UsersRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { DashboardSummary, HomeworkItem, Lesson } from '../../../../packages/contracts/src/index';
 import { api, errorMessage, isStaticPreview } from '../api';
-import { CircleCheck, Coins, ChartNoAxesColumn, TrendingUp as GrowthIcon } from 'lucide-react';
+import { ChartNoAxesColumn, TrendingUp as GrowthIcon } from 'lucide-react';
 import { Mascot } from '../components/Mascot';
 import { ReferenceArt } from '../components/ReferenceArt';
 import { DemoPortrait, ReferenceHeading, ReferenceIncome } from '../components/ReferenceParts';
@@ -45,18 +46,18 @@ export default function DashboardPage({auth,free=false}: {auth:AuthPayload;free?
         {isStaticPreview?<ReferenceArt name={free?'overviewFree':'overviewPro'} className="lesson-mascots"/>:<Mascot className="lesson-mascots"/>}
       </section>
       <div className="faithful-metrics" aria-label="Ключевые показатели">
-        <Link to="/students" className="faithful-metric pastel-mint"><span><UsersRound size={24}/> Активные ученики</span><b>{free?<>5 <small>из 5</small></>:data.activeStudents}</b>{isStaticPreview&&!free&&<small className="metric-growth">+2 за неделю <GrowthIcon size={17}/></small>}</Link>
-        <Link to="/calendar" className="faithful-metric pastel-yellow"><span><CalendarDays size={24}/> Занятий в этом месяце</span><b>{isStaticPreview?(free?24:100):monthCount??'—'}</b></Link>
-        {free?<Link to="/pro" className="faithful-metric photo-locked"><span><LockKeyhole size={21}/> Задания на проверку</span></Link>:<Link to="/homework" className="faithful-metric pastel-peach"><span>{isStaticPreview?<CircleCheck size={23}/>:<CheckSquare size={23}/>} Задания на проверку</span><b>{data.homeworkToReview}</b></Link>}
-        {free?<Link to="/pro" className="faithful-metric photo-locked"><span><LockKeyhole size={21}/> Ожидаемый доход</span></Link>:<Link to="/finance" className="faithful-metric pastel-blue"><span>{isStaticPreview?<Coins size={23}/>:<CreditCard size={23}/>} {isStaticPreview?"Ожидаемый доход":"Доход за месяц"}</span><b>{formatMoney(data.monthIncomeMinor,auth.organization.currency)}</b></Link>}
+        <Link to="/students" className="faithful-metric pastel-mint"><span>{isStaticPreview?<ReferenceGlyph name="users"/>:<UsersRound size={24}/>} Активные ученики</span><b>{free?<>5 <small>из 5</small></>:data.activeStudents}</b>{isStaticPreview&&!free&&<small className="metric-growth">+2 за неделю <GrowthIcon size={17}/></small>}</Link>
+        <Link to="/calendar" className="faithful-metric pastel-yellow"><span>{isStaticPreview?<ReferenceGlyph name="date"/>:<CalendarDays size={24}/>} Занятий в этом месяце</span><b>{isStaticPreview?(free?24:100):monthCount??'—'}</b></Link>
+        {free?<Link to="/pro" className="faithful-metric photo-locked"><span><LockKeyhole size={21}/> Задания на проверку</span></Link>:<Link to="/homework" className="faithful-metric pastel-peach"><span>{isStaticPreview?<ReferenceGlyph name="review"/>:<CheckSquare size={23}/>} Задания на проверку</span><b>{data.homeworkToReview}</b></Link>}
+        {free?<Link to="/pro" className="faithful-metric photo-locked"><span><LockKeyhole size={21}/> Ожидаемый доход</span></Link>:<Link to="/finance" className="faithful-metric pastel-blue"><span>{isStaticPreview?<ReferenceGlyph name="coins"/>:<CreditCard size={23}/>} {isStaticPreview?"Ожидаемый доход":"Доход за месяц"}</span><b>{formatMoney(data.monthIncomeMinor,auth.organization.currency)}</b></Link>}
       </div>
       <section className="panel faithful-today">
-        <ReferenceHeading icon={<CalendarDays size={20}/>} title={listToday.length?'Расписание на сегодня':'Ближайшие занятия'} action="Все занятия" to="/calendar"/>
+        <ReferenceHeading icon={isStaticPreview?<ReferenceGlyph name="today"/>:<CalendarDays size={20}/>} title={listToday.length?'Расписание на сегодня':'Ближайшие занятия'} action="Все занятия" to="/calendar"/>
         {list.length?<div className="faithful-timeline">{list.map((x,i)=><Link key={x.id} to={`/calendar?lesson=${x.id}`}><span>{formatTime(x.startAt,zone)}–{formatTime(x.endAt,zone)}</span><strong className={(isStaticPreview?i>0:i%2===1)?'pastel-mint':'pastel-blue'} title={x.title}>{isStaticPreview?photoTimelineNames[i]:x.studentName}{x.status==='completed'&&<Check size={14}/>}</strong></Link>)}</div>:<p className="muted-text">Пока нет занятий.</p>}
         <Link className="button button-secondary button-sm" to="/calendar?new=1"><Plus size={15}/> Добавить занятие</Link>
       </section>
       <section className="panel faithful-dashboard-tasks">
-        <ReferenceHeading icon={<GraduationCap size={22}/>} title="Задания" action="Все задания" to="/homework"/>
+        <ReferenceHeading icon={isStaticPreview?<ReferenceGlyph name="tasks"/>:<GraduationCap size={22}/>} title="Задания" action="Все задания" to="/homework"/>
         {tasks.length?tasks.map(x=><Link className="dashboard-task-line" key={x.id} to={`/homework?task=${x.id}`}>
           <span aria-hidden="true" className={x.status==='graded'?'task-tick is-done':'task-tick'}>{x.status==='graded'&&<Check size={14}/>}</span>
           <span><strong>{x.title}</strong><small>{x.studentName} · {formatDate(x.dueAt,zone,isStaticPreview?{month:"long"}:{})}</small></span>
@@ -64,7 +65,7 @@ export default function DashboardPage({auth,free=false}: {auth:AuthPayload;free?
         </Link>):<p className="muted-text">Задания пока не назначены.</p>}
       </section>
       <section className={`panel faithful-progress ${free?"photo-progress-hidden":""}`}>
-        <ReferenceHeading icon={<ChartNoAxesColumn size={20}/>} title="Прогресс учеников" action={isStaticPreview?"Топ за неделю":"Аналитика"} to="/analytics"/>
+        <ReferenceHeading icon={isStaticPreview?<ReferenceGlyph name="progress"/>:<ChartNoAxesColumn size={20}/>} title="Прогресс учеников" action={isStaticPreview?"Топ за неделю":"Аналитика"} to="/analytics"/>
         {isStaticPreview?<div className="photo-progress-rows" inert={free}>{photoProgress.map(({name,student,percent},i)=><Link className="progress-student-line" to={`/students/${student.id}?tab=progress`} key={student.id}><DemoPortrait name={student.fullName} variant={i}/><strong>{name}</strong><progress max={100} value={percent} aria-label={name}/><b>{percent}%</b></Link>)}</div>:[...data.recentStudents].sort((a,b)=>allTasks.filter(t=>t.studentId===b.id&&t.status==='graded').length-allTasks.filter(t=>t.studentId===a.id&&t.status==='graded').length).slice(0,3).map((s,i)=>{
           const marked=allTasks.filter(x=>x.studentId===s.id&&x.status==='graded'&&x.score!==null);
           const max=marked.reduce((n,x)=>n+x.maxScore,0);

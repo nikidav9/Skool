@@ -15,10 +15,14 @@ const roster=[
   ['Егор Егоров','Геометрия','10 класс',1000,4000],['Полина Ильина','Алгебра','9 класс',1500,3000],
   ['Михаил Соколов','Физика','11 класс',1500,0],['София Петрова','Математика','10 класс',1500,3000],
   ['Лев Смирнов','Математика','7 класс',1200,0],['Антон Соколов','Английский','B1',1300,0],
+  ['Вера Власова','Математика','8 класс',1200,0],['Артём Орлов','Физика','10 класс',1500,0],
+  ['Ирина Зайцева','Английский','B1',1500,0],['Иван Крылов','Геометрия','9 класс',1200,0],
+  ['Яна Волкова','Алгебра','11 класс',1500,0],['Даниил Рыбаков','Математика','9 класс',1200,0],
+  ['Майя Лебедева','Физика','11 класс',1500,0],['Роман Морозов','Английский','B1',1300,0],
 ] as const;
-const studentId=(i:number)=>id(2,[6,1,7,8,9,3,4,2][i]!);
+const studentId=(i:number)=>id(2,([6,1,7,8,9,3,4,2][i]??(i+2)));
 export const previewStudents:Student[]=roster.map(([fullName,subject,level,rate,debt],i)=>({
-  id:studentId(i),fullName,subject,level,hourlyRateMinor:rate*100,balanceMinor:debt*100,status:'active',
+  id:studentId(i),fullName,subject,level,hourlyRateMinor:rate*100,balanceMinor:debt*100,status:i>=14?'paused':'active',
   email:i===5?'sofia@tutorspace.example':null,phone:null,createdAt:'2026-03-12T09:00:00+03:00',
 }));
 export const photoSofiaId=studentId(5);

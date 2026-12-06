@@ -1,3 +1,4 @@
+import { CreateLessonPreview } from './ReferenceRoster';
 import { ReferenceLesson } from '../components/ReferenceLesson';
 import { Mascot } from '../components/Mascot';
 import { CalendarGrid } from './CalendarGrid';
@@ -27,7 +28,7 @@ export default function CalendarPage({ auth }: { auth: AuthPayload }) {
   const [showPast, setShowPast] = useState(false);
 
   useEffect(() => {
-    if (searchParams.get('new') === '1') {
+    if (!isStaticPreview && searchParams.get('new') === '1') {
       setCreateOpen(true);
       const next = new URLSearchParams(searchParams);
       next.delete('new');
@@ -77,6 +78,7 @@ export default function CalendarPage({ auth }: { auth: AuthPayload }) {
   });
 
   function openCreate() {
+    if(isStaticPreview){setSearchParams({new:'1'});return;}
     setFormError(null);
     setSelectedStudentId(students[0]?.id ?? '');
     setStartValue(toLocalInputValue(new Date(Date.now() + 2 * 60 * 60 * 1000)));
@@ -128,6 +130,7 @@ export default function CalendarPage({ auth }: { auth: AuthPayload }) {
 
   if (linkedLesson&&!createOpen) return <>{toast && <Toast message={toast.message} tone={toast.tone} onClose={() => setToast(null)} />}<ReferenceLesson key={linkedLesson.id} lesson={linkedLesson} zone={auth.organization.timezone} currency={auth.organization.currency} homework={lessonHomework.data?.items??[]} isDemo={isStaticPreview} status={linkedLesson.status} label={lessonStatusText[linkedLesson.status]} back={()=>{const next=new URLSearchParams(searchParams);next.delete('lesson');setSearchParams(next);}} controls={!isStaticPreview&&['scheduled','confirmed','in_progress'].includes(linkedLesson.status)?<>{Date.parse(linkedLesson.endAt)<=Date.now()&&<Button onClick={()=>updateLesson(linkedLesson,'complete')}>Завершить урок</Button>}<Button variant="secondary" onClick={()=>updateLesson(linkedLesson,'cancel')}>Отменить урок</Button></>:undefined}/></>;
 
+  if(isStaticPreview&&searchParams.get('new')==='1')return <CreateLessonPreview students={students}/>;
   return (
     <div className="feature-page">
       {toast && <Toast message={toast.message} tone={toast.tone} onClose={() => setToast(null)} />}

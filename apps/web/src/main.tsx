@@ -7,6 +7,7 @@ import './studio-theme.css';
 import './reference-theme.css';
 import './photo-layout.css';
 import './pixel-layout.css';
+import './roster-reference.css';
 
 const queryClient = new QueryClient({
   defaultOptions: {

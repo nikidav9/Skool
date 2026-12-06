@@ -10,6 +10,9 @@ import limit from '../assets/reference/free-limit.webp?inline';
 import login from '../assets/reference/sign-in.webp?inline';
 import setup from '../assets/reference/setup.webp?inline';
 import teacher from '../assets/reference/teacher-avatar.webp?inline';
+import directory from '../assets/reference/student-directory.webp?inline';
+import addStudent from '../assets/reference/student-add.webp?inline';
+import addLesson from '../assets/reference/lesson-add.webp?inline';
 
 const assets = {
   overviewPro: [overviewPro, 254, 186],
@@ -23,6 +26,9 @@ const assets = {
   limit: [limit, 359, 172],
   login: [login, 131, 205],
   setup: [setup, 135, 79],
+  directory: [directory, 426, 157],
+  addStudent: [addStudent, 458, 290],
+  addLesson: [addLesson, 492, 173],
 } as const;
 
 export type ReferenceArtName = keyof typeof assets;

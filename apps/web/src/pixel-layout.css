@@ -369,3 +369,18 @@
 }
 .pixel-demo .metric-growth { display:inline-flex;align-items:center;gap:6px;white-space:nowrap; }
 .pixel-overview .nav-link-active[href="#/"] svg,.pixel-free .nav-link-active[href="#/"] svg{color:#095fc8;fill:#095fc8;}
+.pixel-demo .brand-symbol:has(img){background:none;box-shadow:none;overflow:hidden}
+.pixel-demo .brand-symbol img{display:block;width:100%;height:100%;object-fit:contain;border-radius:28%}
+.pixel-demo .ref-nav-glyph{flex:none;display:block;width:20px;height:20px;mask-size:900% 100%;mask-repeat:no-repeat;background:#435173}
+.pixel-demo .nav-link-active .ref-nav-glyph{background:#005eff}
+@media(min-width:1000px){.pixel-demo .ref-nav-glyph{width:calc(23*var(--u));height:calc(23*var(--u))}}
+.pixel-demo .ref-glyph{display:inline-block;width:23px;height:23px;flex:none;mask-size:1000% 100%;mask-repeat:no-repeat;background:#1266cc}
+.pixel-demo .ref-glyph-home{width:20px;height:20px;background:#0054c0}
+.pixel-demo .faithful-metric .ref-glyph{width:31px;height:31px}
+.pixel-demo .ref-glyph-users{background:#127a77}.pixel-demo .ref-glyph-date{background:#9f6804}.pixel-demo .ref-glyph-review{background:#df793d}
+.pixel-demo .faithful-dashboard .reference-panel-heading .ref-glyph{margin-right:2px}
+@media(min-width:1000px){
+  .pixel-demo .ref-glyph{width:calc(28*var(--u));height:calc(28*var(--u))}
+  .pixel-demo .ref-glyph-home{width:calc(23*var(--u));height:calc(23*var(--u))}
+  .pixel-demo .faithful-metric .ref-glyph{width:calc(32*var(--u));height:calc(32*var(--u))}
+}

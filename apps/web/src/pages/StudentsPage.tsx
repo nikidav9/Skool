@@ -1,9 +1,10 @@
+import { CreateStudentPreview, RosterPreview } from './ReferenceRoster';
 import { useEffect, useMemo, useState } from 'react';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Archive, CircleAlert, GraduationCap, Search, UserPlus, UsersRound } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import type { Student } from '../../../../packages/contracts/src/index';
-import { api, errorMessage } from '../api';
+import { api, errorMessage, isStaticPreview } from '../api';
 import { Button, EmptyState, FormError, InlineLoading, Modal, PageHeader, StatusPill, Toast } from '../components/ui';
 import { formatMoney, initials } from '../format';
 import { CreateLink, type AuthPayload } from './shared';
@@ -21,7 +22,14 @@ const statusTones: Record<Student['status'], 'neutral' | 'blue' | 'green' | 'amb
   new: 'neutral', trial: 'violet', active: 'green', paused: 'amber', completed: 'blue', archived: 'neutral',
 };
 
-export default function StudentsPage({ auth }: { auth: AuthPayload }) {
+function StudentsDesign({auth}:{auth:AuthPayload}) {
+  const [query]=useSearchParams();
+  return query.get('new')==='1'?<CreateStudentPreview/>:<RosterPreview currency={auth.organization.currency}/>;
+}
+export default function StudentsPage(props: { auth: AuthPayload }) {
+  return isStaticPreview?<StudentsDesign {...props}/>:<StudentsWorkspace {...props}/>;
+}
+function StudentsWorkspace({ auth }: { auth: AuthPayload }) {
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState(searchParams.get('search') ?? '');

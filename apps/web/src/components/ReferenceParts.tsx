@@ -1,3 +1,4 @@
+import { ReferenceGlyph } from './ReferenceGlyph';
 import { useState, type ReactNode } from 'react';
 import { ArrowRight, BarChart3 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -33,7 +34,7 @@ export function ReferenceIncome({series,currency,link=false,full=false,example=f
   const selected=active!==null&&series[active]?active:example&&series[3]?3:Math.max(0,series.length-1);
   const amount=display[selected];
   return <section className={`panel reference-income ${full?'income-full':''}`}>
-    <ReferenceHeading icon={<BarChart3 size={21}/>} title={full?'Доход по месяцам':'Доход'} action={link&&!example?'Все операции':undefined} to={link?'/finance':undefined}/>
+    <ReferenceHeading icon={example&&!full?<ReferenceGlyph name="income"/>:<BarChart3 size={21}/>} title={full?'Доход по месяцам':'Доход'} action={link&&!example?'Все операции':undefined} to={link?'/finance':undefined}/>
     {example&&!full&&<div className="segmented photo-income-period" aria-label="Период дохода">{["Неделя","Месяц","Год"].map((label,i)=><button type="button" key={label} aria-pressed={period===i} onClick={()=>{setActive(null);setPeriod(i)}}>{label}</button>)}</div>}{series.length?<div className="reference-income-body">
       <div className="income-number" aria-live="polite"><strong>{formatMoney(amount?.amountMinor??0,currency)}</strong><small>{example&&selected===3&&period===1?"в апреле":amount?.month}</small></div>
       {example&&full&&<div className="photo-axis" aria-hidden="true">{[400,300,200,100,0].map(t=><span key={t}>{t?t+"K":"0"}</span>)}</div>}<div className="reference-bars" aria-label={period===1?"Поступления по месяцам":period===0?"Поступления по дням":"Поступления по годам"}>{display.map((item,i)=><button type="button" key={`${item.month}-${i}`} aria-pressed={selected===i} aria-label={`${item.month}: ${formatMoney(item.amountMinor,currency)}`} onClick={()=>setActive(i)} onMouseEnter={()=>setActive(i)}>
